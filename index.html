@@ -286,6 +286,10 @@ blockquote {
   width: 100%;
 }
 
+.hidden {
+  display: none !important;
+}
+
 .loginActions {
   display: flex;
   gap: 8px;
@@ -406,6 +410,7 @@ blockquote {
     <div class="card loginCard">
       <h2 id="loginTitle">Login</h2>
       <form id="loginForm">
+        <input id="loginUsername" type="text" placeholder="Username" aria-label="Username" class="hidden">
         <input id="loginEmail" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required>
         <input id="loginPassword" type="password" placeholder="Password (min 6 chars)" aria-label="Password" autocomplete="current-password" minlength="6" required>
         <div class="loginActions">
@@ -428,8 +433,7 @@ blockquote {
 <script>
 // ============================================================================
 // 1. SUPABASE CONFIGURATION
-// Replace these two values with your Supabase Project URL and Anon Key
-// Found in Supabase Dashboard -> Project Settings -> API
+// Replace these two values with your Supabase Project URL and Publishable/Anon Key
 // ============================================================================
 const SUPABASE_URL = "https://fkifktrbllqpflhaslrd.supabase.co/rest/v1/";
 const SUPABASE_ANON_KEY = "sb_publishable_Oqz1G4FlvT_enkiOGYFM0g_y9qk-qUk";
@@ -466,6 +470,7 @@ function save(key, value) {
 }
 
 let currentUser = null;
+let currentProfile = null;
 let isSignUpMode = false;
 let tasks = load("tasks", []);
 let notes = load("notes", []);
@@ -503,8 +508,30 @@ function daysLeft(date) {
 const countdown = n => n > 1 ? n + " days left" : n === 1 ? "1 day left" : n === 0 ? "Today. Good luck!" : "Finished";
 
 // ============================================================================
-// 2. SUPABASE DATA SYNC
+// 2. SUPABASE PROFILE & DATA SYNC
 // ============================================================================
+async function syncProfileOnLogin(user, usernameOverride = "") {
+  if (!sb || !user) return;
+  const fallbackName = (user.email || "student").split("@")[0];
+  const username = usernameOverride || user.user_metadata?.username || fallbackName;
+
+  const { data, error } = await sb
+    .from("profiles")
+    .upsert({
+      id: user.id,
+      email: user.email,
+      username,
+      last_login_at: new Date().toISOString()
+    }, { onConflict: "id" })
+    .select()
+    .single();
+
+  if (!error && data) {
+    currentProfile = data;
+    updateAuthUI();
+  }
+}
+
 async function loadAllFromSupabase() {
   if (!sb || !currentUser) return;
   $("warning").textContent = "";
@@ -710,7 +737,7 @@ document.querySelectorAll("[data-page]").forEach(b => b.onclick = () => location
 window.onhashchange = () => show(location.hash.slice(1));
 
 // ============================================================================
-// 6. AUTHENTICATION (Email/Password via Supabase)
+// 6. AUTHENTICATION (Email/Password + Profiles Table via Supabase)
 // ============================================================================
 const authNavBtn = $("authNavBtn");
 const authMsg = $("authMsg");
@@ -723,10 +750,12 @@ function setAuthMessage(text, type = "") {
 function updateAuthUI() {
   if (currentUser) {
     authNavBtn.textContent = "Logout";
-    $("userBadge").textContent = currentUser.email || "Signed in";
+    const label = currentProfile?.username || currentUser.user_metadata?.username || currentUser.email || "Signed in";
+    $("userBadge").textContent = label;
     authNavBtn.onclick = async () => {
       if (sb) await sb.auth.signOut();
       currentUser = null;
+      currentProfile = null;
       loadLocalData();
       updateAuthUI();
       location.hash = "home";
@@ -747,6 +776,8 @@ $("authSwitchBtn").onclick = () => {
   $("loginSubmit").textContent = isSignUpMode ? "Sign up" : "Login";
   $("authSwitchText").textContent = isSignUpMode ? "Already have an account?" : "Don't have an account?";
   $("authSwitchBtn").textContent = isSignUpMode ? "Login" : "Sign up";
+  $("loginUsername").classList.toggle("hidden", !isSignUpMode);
+  $("loginUsername").required = isSignUpMode;
   setAuthMessage("");
 };
 
@@ -756,23 +787,30 @@ $("loginForm").onsubmit = async e => {
     setAuthMessage("Add your SUPABASE_URL and SUPABASE_ANON_KEY in the <script> first.", "error");
     return;
   }
+  const username = $("loginUsername").value.trim();
   const email = $("loginEmail").value.trim();
   const password = $("loginPassword").value;
   setAuthMessage("Please wait...");
 
   if (isSignUpMode) {
-    const { data, error } = await sb.auth.signUp({ email, password });
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: { data: { username } }
+    });
     if (error) return setAuthMessage(error.message, "error");
     if (data.user && !data.session) {
       setAuthMessage("Account created! Check your email to confirm, then log in.", "success");
     } else {
+      await syncProfileOnLogin(data.user, username);
       setAuthMessage("Signed up and logged in!", "success");
       $("loginForm").reset();
       location.hash = "home";
     }
   } else {
-    const { error } = await sb.auth.signInWithPassword({ email, password });
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) return setAuthMessage(error.message, "error");
+    await syncProfileOnLogin(data.user);
     setAuthMessage("");
     $("loginForm").reset();
     location.hash = "home";
@@ -786,8 +824,10 @@ if (sb) {
     currentUser = session ? session.user : null;
     updateAuthUI();
     if (currentUser) {
+      await syncProfileOnLogin(currentUser);
       await loadAllFromSupabase();
     } else {
+      currentProfile = null;
       loadLocalData();
     }
   });
