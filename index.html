@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Student Productivity App</title>
+<title>Student Productive</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cpath d='M12 82 L60 94 L108 82 L94 34 L60 48 L26 34 Z' fill='%232f49c9'/%3E%3Cpath d='M20 76 L60 88 L100 76 L88 38 L60 52 L32 38 Z' fill='%236c47ff'/%3E%3Cpath d='M36 52 L56 72 L92 26' fill='none' stroke='%23fff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M36 52 L56 72 L92 26' fill='none' stroke='%232f49c9' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='94,8 98,20 110,24 98,28 94,40 90,28 78,24 90,20' fill='%23ffe45c'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root {
@@ -13,6 +14,7 @@
   --muted: #5a648c;
   --line: #cbd4ee;
   --accent: #2f49c9;
+  --accent2: #6c47ff;
   --on: #fff;
   --mark: #ffe45c;
   --danger: #c62828;
@@ -27,6 +29,7 @@ body.dark {
   --muted: #a3acd1;
   --line: #323c6b;
   --accent: #97a8ff;
+  --accent2: #b89aff;
   --on: #10152b;
   --mark: #5c5218;
   --danger: #ef9a9a;
@@ -38,11 +41,102 @@ body.dark {
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
   font: 16px/1.5 system-ui, sans-serif;
+  position: relative;
+  min-height: 100vh;
+}
+
+/* 2-Second Loading Splash Screen */
+#loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  transition: opacity .45s ease, visibility .45s ease;
+}
+
+#loader.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loaderLogo {
+  width: 112px;
+  height: 112px;
+  animation: loaderPop 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes loaderPop {
+  from { transform: scale(0.95) translateY(0); }
+  to { transform: scale(1.04) translateY(-6px); }
+}
+
+.loaderTitle {
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.loaderTrack {
+  width: 200px;
+  height: 6px;
+  background: var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.loaderFill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2), var(--mark));
+  border-radius: 999px;
+  animation: loadFill 1.95s ease-out forwards;
+}
+
+@keyframes loadFill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+/* Subtle Website Background Watermark Logo */
+.bgLogo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.bgLogo svg {
+  width: min(72vw, 520px);
+  height: auto;
+  opacity: 0.065;
+  transform: rotate(-6deg);
+}
+
+body.dark .bgLogo svg {
+  opacity: 0.055;
 }
 
 header {
@@ -51,9 +145,12 @@ header {
   gap: 12px;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 20px;
+  padding: 12px 20px;
   background: var(--card);
   border-bottom: 3px solid var(--accent);
+  position: sticky;
+  top: 0;
+  z-index: 50;
 }
 
 .brand {
@@ -61,6 +158,14 @@ header {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  text-decoration: none;
+  color: inherit;
+}
+
+.headerLogo {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
 }
 
 .userBadge {
@@ -94,6 +199,15 @@ button {
   border-color: var(--accent);
   color: var(--on);
   font-weight: 600;
+  transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+}
+
+button:hover {
+  transform: translateY(-1px);
+}
+
+button:active {
+  transform: translateY(0);
 }
 
 button.secondary {
@@ -131,9 +245,11 @@ nav button.loginBtn:hover {
 }
 
 main {
-  max-width: 860px;
+  max-width: 900px;
   margin: auto;
-  padding: 28px 18px;
+  padding: 28px 18px 90px;
+  position: relative;
+  z-index: 1;
 }
 
 section {
@@ -142,19 +258,33 @@ section {
 
 section.show {
   display: block;
-  animation: in .25s ease;
+  animation: in .3s ease;
 }
 
 @keyframes in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
 }
 
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity .55s ease, transform .55s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  section.show {
-    animation: none;
+  section.show, .reveal, .waFloat, .loaderLogo, .loaderFill {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 
@@ -162,6 +292,46 @@ h1 {
   font-size: clamp(2rem, 6vw, 3.2rem);
   line-height: 1.1;
   letter-spacing: -.02em;
+  margin: 0 0 10px;
+}
+
+.heroSub {
+  color: var(--muted);
+  font-size: 1.08rem;
+  margin: 0 0 18px;
+}
+
+.heroBanner {
+  background: linear-gradient(135deg, rgba(47, 73, 201, 0.1), rgba(108, 71, 255, 0.12));
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 26px 22px;
+  position: relative;
+  overflow: hidden;
+}
+
+.heroPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.pill {
+  font-size: 0.85rem;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 500;
+  transition: border-color .2s ease, transform .2s ease;
+}
+
+.pill:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
 }
 
 .row {
@@ -186,27 +356,247 @@ h1 {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
   margin-top: 20px;
 }
 
 .card, .note, .day, li {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 14px;
+  border-radius: 14px;
+  padding: 16px;
 }
 
 a.card {
   color: inherit;
   text-decoration: none;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+a.card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 20px rgba(47, 73, 201, 0.12);
 }
 
 .card b {
   display: block;
   font-size: 2.6rem;
   color: var(--accent);
+}
+
+.homeBlock {
+  margin-top: 38px;
+}
+
+.homeBlock h2 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+}
+
+.blockLead {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+
+/* Focus Timer (Pomodoro) */
+.timerCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.timerClock {
+  font-size: clamp(2.4rem, 6vw, 3.4rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.timerBarWrap {
+  width: 100%;
+  height: 8px;
+  background: var(--bg);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+
+.timerBar {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transition: width .4s linear;
+}
+
+/* Interactive Brain Quiz */
+.quizTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.streakBadge {
+  background: var(--mark);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.quizOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.quizOpt {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  text-align: left;
+  padding: 11px 14px;
+  font-weight: 500;
+}
+
+.quizOpt.correct {
+  background: rgba(46, 125, 50, 0.16);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.quizOpt.wrong {
+  background: rgba(198, 40, 40, 0.14);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.quizFeedback {
+  margin-top: 12px;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+/* Scroll & Learn Cards */
+.learnGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.learnCard {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  cursor: pointer;
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+
+.learnCard:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 22px rgba(47, 73, 201, 0.12);
+}
+
+.learnTag {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.learnCard h3 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+
+.learnCard p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.learnMore {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 0.92rem;
+  color: var(--text);
+  display: none;
+}
+
+.learnCard.open .learnMore {
+  display: block;
+  animation: in .25s ease;
+}
+
+/* WhatsApp Support Banner & Floating Button */
+.waBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: linear-gradient(135deg, rgba(37, 211, 102, 0.12), rgba(18, 140, 126, 0.12));
+  border: 1px solid #25D366;
+}
+
+.waBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #25D366;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 10px;
+  transition: transform .2s ease, background .2s ease;
+}
+
+.waBtn:hover {
+  background: #1ebe5d;
+  transform: translateY(-2px);
+}
+
+.waFloat {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #25D366;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  padding: 12px 16px;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(37, 211, 102, 0.38);
+  animation: waPulse 2.6s infinite;
+}
+
+.waFloat:hover {
+  background: #1ebe5d;
+  transform: scale(1.04);
+}
+
+@keyframes waPulse {
+  0%, 100% { box-shadow: 0 8px 24px rgba(37, 211, 102, 0.38); }
+  50% { box-shadow: 0 8px 32px rgba(37, 211, 102, 0.65); }
 }
 
 ul {
@@ -333,9 +723,45 @@ blockquote {
 </style>
 </head>
 <body>
+
+<!-- 2-Second Loading Screen -->
+<div id="loader" role="status" aria-label="Loading Student Productive">
+  <svg class="loaderLogo" viewBox="0 0 120 120" aria-hidden="true">
+    <path d="M10 82 L60 95 L110 82 L96 36 L60 50 L24 36 Z" fill="#2f49c9"/>
+    <path d="M18 76 L60 88 L102 76 L90 40 L60 54 L30 40 Z" fill="#6c47ff"/>
+    <path d="M24 72 L60 83 L96 72" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M36 52 L56 72 L92 26" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M36 52 L56 72 L92 26" fill="none" stroke="#2f49c9" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <polygon points="94,7 98,19 110,23 98,27 94,39 90,27 78,23 90,19" fill="#ffe45c"/>
+  </svg>
+  <div class="loaderTitle">Student Productive</div>
+  <div class="loaderTrack"><div class="loaderFill"></div></div>
+</div>
+
+<!-- Website Background Watermark Logo -->
+<div class="bgLogo" aria-hidden="true">
+  <svg viewBox="0 0 120 120">
+    <path d="M10 82 L60 95 L110 82 L96 36 L60 50 L24 36 Z" fill="#2f49c9"/>
+    <path d="M18 76 L60 88 L102 76 L90 40 L60 54 L30 40 Z" fill="#6c47ff"/>
+    <path d="M24 72 L60 83 L96 72" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M36 52 L56 72 L92 26" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M36 52 L56 72 L92 26" fill="none" stroke="#2f49c9" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <polygon points="94,7 98,19 110,23 98,27 94,39 90,27 78,23 90,19" fill="#ffe45c"/>
+  </svg>
+</div>
+
 <header>
   <div class="brand">
-    <strong>Student Productivity App</strong>
+    <svg class="headerLogo" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M10 82 L60 95 L110 82 L96 36 L60 50 L24 36 Z" fill="#2f49c9"/>
+      <path d="M18 76 L60 88 L102 76 L90 40 L60 54 L30 40 Z" fill="#6c47ff"/>
+      <path d="M24 72 L60 83 L96 72" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M36 52 L56 72 L92 26" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M36 52 L56 72 L92 26" fill="none" stroke="#2f49c9" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="94,7 98,19 110,23 98,27 94,39 90,27 78,23 90,19" fill="#ffe45c"/>
+    </svg>
+    <strong>Student Productive</strong>
+    <span id="userBadge" class="userBadge hidden"></span>
   </div>
   <nav>
     <button data-page="home">Home</button>
@@ -351,11 +777,71 @@ blockquote {
 
 <main>
   <section id="home">
-    <h1>Your study day, on one page.</h1>
+    <div class="heroBanner">
+      <h1>Your study day, on one page.</h1>
+      <p class="heroSub">Track tasks, build focus streaks, and scroll down to learn smarter study habits.</p>
+      <div class="heroPills">
+        <a class="pill" href="#focusZone">Focus Timer</a>
+        <a class="pill" href="#quizZone">Brain Quiz</a>
+        <a class="pill" href="#learnZone">Study Hacks</a>
+        <a class="pill" href="#askZone">Ask on WhatsApp</a>
+      </div>
+    </div>
+
     <div class="grid">
       <a class="card" href="#todo"><b id="sTasks"></b><span>tasks left to do</span></a>
       <a class="card" href="#timetable"><b id="sClasses"></b><span>classes today</span></a>
       <a class="card" href="#exam"><b id="sExam"></b><span id="sExamText"></span></a>
+    </div>
+
+    <div id="focusZone" class="homeBlock reveal">
+      <h2>Focus Timer (Pomodoro)</h2>
+      <p class="blockLead">Work in 25-minute bursts with 5-minute breaks. Zero distractions.</p>
+      <div class="card timerCard">
+        <div>
+          <div id="timerLabel" class="learnTag">Focus Session</div>
+          <div id="timerDisplay" class="timerClock">25:00</div>
+        </div>
+        <div class="row">
+          <button type="button" id="timerStart">Start</button>
+          <button type="button" id="timerMode" class="secondary">Switch to Break</button>
+          <button type="button" id="timerReset" class="secondary">Reset</button>
+        </div>
+        <div class="timerBarWrap"><div id="timerBar" class="timerBar"></div></div>
+      </div>
+    </div>
+
+    <div id="quizZone" class="homeBlock reveal">
+      <h2>Quick Brain Booster</h2>
+      <p class="blockLead">Test your memory with bite-sized questions and build your streak.</p>
+      <div class="card quizCard">
+        <div class="quizTop">
+          <span id="quizTopic" class="learnTag">Science</span>
+          <span class="streakBadge">Streak: <span id="quizStreak">0</span></span>
+        </div>
+        <strong id="quizQuestion">Loading question...</strong>
+        <div id="quizOptions" class="quizOptions"></div>
+        <p id="quizFeedback" class="quizFeedback"></p>
+        <button type="button" id="nextQuizBtn" class="secondary">Next Question</button>
+      </div>
+    </div>
+
+    <div id="learnZone" class="homeBlock reveal">
+      <h2>Scroll &amp; Learn: 6 Science-Backed Study Hacks</h2>
+      <p class="blockLead">Click any card to reveal how to apply it today.</p>
+      <div id="learnGrid" class="learnGrid"></div>
+    </div>
+
+    <div id="askZone" class="homeBlock reveal">
+      <div class="card waBanner">
+        <div>
+          <h2 style="margin:0 0 4px;">Need help or have a question?</h2>
+          <p style="margin:0; color:var(--muted);">Message directly on WhatsApp (+977 9743950235) for quick guidance.</p>
+        </div>
+        <a class="waBtn" href="https://wa.me/9779743950235?text=Hi%2C%20I%20have%20a%20question%20from%20Student%20Productive!" target="_blank" rel="noopener noreferrer">
+          Chat on WhatsApp
+        </a>
+      </div>
     </div>
   </section>
 
@@ -429,7 +915,20 @@ blockquote {
   <p id="warning" role="alert"></p>
 </main>
 
+<a class="waFloat" href="https://wa.me/9779743950235?text=Hi%2C%20I%20have%20a%20question%20from%20Student%20Productive!" target="_blank" rel="noopener noreferrer" aria-label="Contact on WhatsApp">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.82.49 3.53 1.34 5.01L2 22l5.12-1.34A9.96 9.96 0 0 0 12.03 22C17.55 22 22 17.52 22 12S17.55 2 12.03 2zm5.8 14.12c-.24.68-1.41 1.3-1.95 1.38-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38.2 0 .41 0 .59.01.19.01.44-.07.69.53.26.62.88 2.15.96 2.31.08.16.13.35.03.56-.1.2-.15.33-.3.51-.15.18-.32.4-.46.54-.15.15-.31.32-.13.63.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.49 1.53.3.15.48.13.66-.08.18-.2.76-.88.96-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.22.58.35.08.13.08.74-.16 1.42z"/>
+  </svg>
+  Ask on WhatsApp
+</a>
+
 <script>
+// 2-Second Loading Screen
+setTimeout(() => {
+  const loader = document.getElementById("loader");
+  if (loader) loader.classList.add("hide");
+}, 2000);
+
 // ============================================================================
 // 1. SUPABASE CONFIGURATION
 // Replace these two values with your Supabase Project URL and Publishable/Anon Key
@@ -459,7 +958,7 @@ const quotes = [
   "Rest is part of the work."
 ];
 
-// LocalStorage helpers (used when not signed in or Supabase isn't configured yet)
+// LocalStorage helpers
 function load(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
 }
@@ -482,7 +981,6 @@ function resetTimetable() {
   days.forEach(d => timetable[d] = []);
 }
 
-// Build elements with textContent so typed text can never run as code
 function el(tag, text, className) {
   const e = document.createElement(tag);
   e.textContent = text || "";
@@ -498,7 +996,6 @@ function removeBtn(label, action) {
 }
 const todayName = () => days[new Date().getDay()];
 
-// Whole calendar days between today and the exam
 function daysLeft(date) {
   const [y, m, d] = date.split("-").map(Number);
   const now = new Date();
@@ -725,18 +1222,159 @@ onSubmit("examForm", async () => {
 days.forEach(d => $("day").add(new Option(d[0].toUpperCase() + d.slice(1), d)));
 
 // ============================================================================
-// 5. NAVIGATION
+// 5. NAVIGATION (supports in-page #anchors on Home + section switching)
 // ============================================================================
-function show(page) {
-  if (!$(page) || $(page).tagName !== "SECTION") page = "home";
-  document.querySelectorAll("section").forEach(s => s.classList.toggle("show", s.id === page));
-  document.querySelectorAll("[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+const sectionIds = new Set(["home", "todo", "notes", "timetable", "exam", "quotes", "login"]);
+
+function show(hash) {
+  const target = hash || "home";
+  if (sectionIds.has(target)) {
+    document.querySelectorAll("section").forEach(s => s.classList.toggle("show", s.id === target));
+    document.querySelectorAll("[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === target));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if ($(target)) {
+    document.querySelectorAll("section").forEach(s => s.classList.toggle("show", s.id === "home"));
+    document.querySelectorAll("[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === "home"));
+    $(target).scrollIntoView({ behavior: "smooth" });
+  } else {
+    show("home");
+  }
 }
 document.querySelectorAll("[data-page]").forEach(b => b.onclick = () => location.hash = b.dataset.page);
 window.onhashchange = () => show(location.hash.slice(1));
 
 // ============================================================================
-// 6. AUTHENTICATION (Email/Password + Profiles Table via Supabase)
+// 6. HOME ENGAGEMENT: POMODORO TIMER, BRAIN QUIZ & SCROLL-TO-LEARN
+// ============================================================================
+let isBreak = false;
+let totalSeconds = 25 * 60;
+let remainingSeconds = totalSeconds;
+let timerInterval = null;
+
+function renderTimer() {
+  const m = String(Math.floor(remainingSeconds / 60)).padStart(2, "0");
+  const s = String(remainingSeconds % 60).padStart(2, "0");
+  $("timerDisplay").textContent = m + ":" + s;
+  $("timerLabel").textContent = isBreak ? "Break Time (5 min)" : "Focus Session (25 min)";
+  $("timerBar").style.width = ((remainingSeconds / totalSeconds) * 100) + "%";
+}
+
+$("timerStart").onclick = () => {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    $("timerStart").textContent = "Resume";
+  } else {
+    $("timerStart").textContent = "Pause";
+    timerInterval = setInterval(() => {
+      if (remainingSeconds > 0) {
+        remainingSeconds--;
+        renderTimer();
+      } else {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        $("timerStart").textContent = "Start";
+        alert(isBreak ? "Break is over! Ready to focus?" : "Great focus session! Take a 5-minute break.");
+      }
+    }, 1000);
+  }
+};
+
+$("timerMode").onclick = () => {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  isBreak = !isBreak;
+  totalSeconds = isBreak ? 5 * 60 : 25 * 60;
+  remainingSeconds = totalSeconds;
+  $("timerStart").textContent = "Start";
+  $("timerMode").textContent = isBreak ? "Switch to Focus" : "Switch to Break";
+  renderTimer();
+};
+
+$("timerReset").onclick = () => {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  remainingSeconds = totalSeconds;
+  $("timerStart").textContent = "Start";
+  renderTimer();
+};
+renderTimer();
+
+// Interactive Brain Quiz
+const quizBank = [
+  { topic: "Study Science", q: "Which technique builds stronger memory than re-reading notes?", opts: ["Active Recall", "Highlighting everything", "Cramming all night", "Copying word-for-word"], ans: 0, exp: "Testing yourself forces your brain to retrieve information, strengthening neural pathways." },
+  { topic: "Physics", q: "What is the SI unit of electrical resistance?", opts: ["Volt", "Ampere", "Ohm", "Watt"], ans: 2, exp: "Resistance is measured in Ohms (Ω), named after Georg Simon Ohm." },
+  { topic: "Math", q: "What is the value of 15% of 200?", opts: ["20", "25", "30", "35"], ans: 2, exp: "10% of 200 is 20, plus 5% (10) equals 30." },
+  { topic: "Biology", q: "Which organelle is known as the powerhouse of the cell?", opts: ["Nucleus", "Ribosome", "Mitochondrion", "Golgi body"], ans: 2, exp: "Mitochondria generate most of the cell's ATP energy." },
+  { topic: "Computer Science", q: "What does HTTP stand for?", opts: ["HyperText Transfer Protocol", "High Tech Text Process", "Hyperlink Transmission Tool", "Host Transfer Type Protocol"], ans: 0, exp: "HTTP stands for HyperText Transfer Protocol, the foundation of web data." },
+  { topic: "Chemistry", q: "What is the chemical symbol for Gold?", opts: ["Gd", "Go", "Ag", "Au"], ans: 3, exp: "Au comes from the Latin word for gold, 'aurum'." }
+];
+let quizIdx = 0;
+let streak = load("quizStreak", 0);
+let quizAnswered = false;
+
+function renderQuiz() {
+  const item = quizBank[quizIdx];
+  quizAnswered = false;
+  $("quizTopic").textContent = item.topic;
+  $("quizQuestion").textContent = item.q;
+  $("quizStreak").textContent = streak;
+  $("quizFeedback").textContent = "";
+  $("quizOptions").replaceChildren(...item.opts.map((opt, idx) => {
+    const b = el("button", opt, "quizOpt");
+    b.type = "button";
+    b.onclick = () => {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      const buttons = $("quizOptions").querySelectorAll("button");
+      buttons[item.ans].classList.add("correct");
+      if (idx === item.ans) {
+        streak++;
+        $("quizFeedback").textContent = "Correct! " + item.exp;
+      } else {
+        b.classList.add("wrong");
+        streak = 0;
+        $("quizFeedback").textContent = "Not quite. " + item.exp;
+      }
+      save("quizStreak", streak);
+      $("quizStreak").textContent = streak;
+    };
+    return b;
+  }));
+}
+$("nextQuizBtn").onclick = () => {
+  quizIdx = (quizIdx + 1) % quizBank.length;
+  renderQuiz();
+};
+renderQuiz();
+
+// Scroll & Learn Cards
+const studyHacks = [
+  { tag: "Memory", title: "Active Recall", summary: "Close your book and quiz yourself instead of re-reading.", detail: "After reading one page, look away and write down 3 key ideas from memory. Checking what you missed locks it in twice as fast." },
+  { tag: "Timing", title: "Spaced Repetition", summary: "Review material at growing intervals over days.", detail: "Review new notes after 1 day, 3 days, 7 days, and 14 days. You will remember far more with less total study time." },
+  { tag: "Clarity", title: "Feynman Technique", summary: "Explain a hard topic as if teaching a 10-year-old.", detail: "Whenever you get stuck or use complicated jargon, go back to your textbook—that's the exact gap you need to study." },
+  { tag: "Focus", title: "The 2-Minute Rule", summary: "Beat procrastination by starting for just 2 minutes.", detail: "Tell yourself you only have to open the book and solve one problem. Starting is the hardest part; momentum takes over." },
+  { tag: "Notes", title: "Cornell Note Method", summary: "Split your page into cues, notes, and a 2-line summary.", detail: "Write main notes on the right, questions on the left, and summarize the whole page at the bottom in your own words." },
+  { tag: "Health", title: "Sleep Consolidates Memory", summary: "All-nighters erase what you studied.", detail: "Your brain moves facts from short-term to long-term memory during deep sleep. A 7-hour sleep beats 3 extra hours of tired cramming." }
+];
+
+$("learnGrid").replaceChildren(...studyHacks.map(h => {
+  const card = el("div", "", "learnCard");
+  card.append(el("span", h.tag, "learnTag"), el("h3", h.title), el("p", h.summary), el("div", h.detail, "learnMore"));
+  card.onclick = () => card.classList.toggle("open");
+  return card;
+}));
+
+// Scroll-reveal observer
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) entry.target.classList.add("visible");
+  });
+}, { threshold: 0.12 });
+document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+
+// ============================================================================
+// 7. AUTHENTICATION (Email/Password + Profiles Table via Supabase)
 // ============================================================================
 const authNavBtn = $("authNavBtn");
 const authMsg = $("authMsg");
@@ -751,6 +1389,7 @@ function updateAuthUI() {
     authNavBtn.textContent = "Logout";
     const label = currentProfile?.username || currentUser.user_metadata?.username || currentUser.email || "Signed in";
     $("userBadge").textContent = label;
+    $("userBadge").classList.remove("hidden");
     authNavBtn.onclick = async () => {
       if (sb) await sb.auth.signOut();
       currentUser = null;
@@ -761,7 +1400,8 @@ function updateAuthUI() {
     };
   } else {
     authNavBtn.textContent = "Login";
-    $("userBadge").textContent = isSupabaseConfigured ? "Not signed in (Local)" : "Local mode (Setup Supabase)";
+    $("userBadge").textContent = "";
+    $("userBadge").classList.add("hidden");
     authNavBtn.onclick = () => {
       setAuthMessage("");
       location.hash = "login";
@@ -835,7 +1475,7 @@ if (sb) {
 }
 
 // ============================================================================
-// 7. QUOTES & DARK MODE
+// 8. QUOTES & DARK MODE
 // ============================================================================
 let last = -1;
 function newQuote() {
