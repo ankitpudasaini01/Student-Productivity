@@ -431,13 +431,13 @@ blockquote {
 // Replace these two values with your Supabase Project URL and Anon Key
 // Found in Supabase Dashboard -> Project Settings -> API
 // ============================================================================
-const SUPABASE_URL = "YOUR_SUPABASE_URL";
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_URL = "https://fkifktrbllqpflhaslrd.supabase.co/rest/v1/";
+const SUPABASE_ANON_KEY = "sb_publishable_Oqz1G4FlvT_enkiOGYFM0g_y9qk-qUk";
 
 const isSupabaseConfigured =
   SUPABASE_URL.startsWith("http") &&
-  !SUPABASE_URL.includes("YOUR_SUPABASE_URL") &&
-  !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY") &&
+  !SUPABASE_URL.includes("https://fkifktrbllqpflhaslrd.supabase.co/rest/v1/") &&
+  !SUPABASE_ANON_KEY.includes("sb_publishable_Oqz1G4FlvT_enkiOGYFM0g_y9qk-qUk") &&
   typeof window.supabase !== "undefined";
 
 const sb = isSupabaseConfigured
