@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Productivity App</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #eef2fb;
+  --card: #fff;
+  --text: #17214d;
+  --muted: #5a648c;
+  --line: #cbd4ee;
+  --accent: #2f49c9;
+  --on: #fff;
+  --mark: #ffe45c;
+  --danger: #c62828;
+  --success: #2e7d32;
+  color-scheme: light;
+}
+
+body.dark {
+  --bg: #10152b;
+  --card: #1a2140;
+  --text: #eef0fb;
+  --muted: #a3acd1;
+  --line: #323c6b;
+  --accent: #97a8ff;
+  --on: #10152b;
+  --mark: #5c5218;
+  --danger: #ef9a9a;
+  --success: #81c784;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  background: var(--card);
+  border-bottom: 3px solid var(--accent);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.userBadge {
+  font-size: 0.85rem;
+  color: var(--muted);
+  background: var(--bg);
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: var(--card);
+}
+
+button {
+  cursor: pointer;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on);
+  font-weight: 600;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--line);
+}
+
+nav button, li button, .note button, .day button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+  font-weight: 500;
+}
+
+nav button.active {
+  background: var(--mark);
+}
+
+nav button.loginBtn {
+  background: #4CAF50;
+  border-color: #4CAF50;
+  color: #fff;
+  font-weight: 600;
+  margin-left: 4px;
+}
+
+nav button.loginBtn:hover {
+  background: #45a049;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+main {
+  max-width: 860px;
+  margin: auto;
+  padding: 28px 18px;
+}
+
+section {
+  display: none;
+}
+
+section.show {
+  display: block;
+  animation: in .25s ease;
+}
+
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  section.show {
+    animation: none;
+  }
+}
+
+h1 {
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  line-height: 1.1;
+  letter-spacing: -.02em;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.row input:first-of-type {
+  flex: 1;
+  min-width: 180px;
+}
+
+#noteForm {
+  display: grid;
+  gap: 8px;
+}
+
+#noteForm button {
+  justify-self: start;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.card, .note, .day, li {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+a.card {
+  color: inherit;
+  text-decoration: none;
+}
+
+.card b {
+  display: block;
+  font-size: 2.6rem;
+  color: var(--accent);
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+li span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+li.done span {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.note p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.day {
+  margin-top: 10px;
+}
+
+.day.today {
+  background: var(--mark);
+}
+
+.day h3 {
+  margin: 0;
+}
+
+.day div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+blockquote {
+  margin: 0 0 20px;
+  font-size: 2rem;
+  line-height: 1.3;
+}
+
+#warning {
+  color: var(--muted);
+  margin-top: 16px;
+}
+
+/* Login & Auth Styles */
+.loginCard {
+  max-width: 420px;
+  margin: 20px auto;
+  padding: 24px;
+}
+
+.loginCard h2 {
+  margin-top: 0;
+}
+
+#loginForm {
+  display: grid;
+  gap: 10px;
+}
+
+#loginForm input {
+  width: 100%;
+}
+
+.loginActions {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.loginActions button {
+  flex: 1;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.googleBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.googleBtn:hover {
+  border-color: var(--accent);
+}
+
+.authSwitch {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.authSwitch button {
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  padding: 0 4px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+#authMsg {
+  margin-top: 12px;
+  font-size: 0.92rem;
+  min-height: 1.2em;
+}
+
+#authMsg.error {
+  color: var(--danger);
+}
+
+#authMsg.success {
+  color: var(--success);
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <strong>Student Productivity App</strong>
+    <span id="userBadge" class="userBadge">Local mode</span>
+  </div>
+  <nav>
+    <button data-page="home">Home</button>
+    <button data-page="todo">To-Do</button>
+    <button data-page="notes">Notes</button>
+    <button data-page="timetable">Timetable</button>
+    <button data-page="exam">Exam</button>
+    <button data-page="quotes">Quotes</button>
+    <button id="theme">Dark mode</button>
+    <button id="authNavBtn" class="loginBtn">Login</button>
+  </nav>
+</header>
+
+<main>
+  <section id="home">
+    <h1>Your study day, on one page.</h1>
+    <div class="grid">
+      <a class="card" href="#todo"><b id="sTasks"></b><span>tasks left to do</span></a>
+      <a class="card" href="#timetable"><b id="sClasses"></b><span>classes today</span></a>
+      <a class="card" href="#exam"><b id="sExam"></b><span id="sExamText"></span></a>
+    </div>
+  </section>
+
+  <section id="todo">
+    <h2>To-Do List</h2>
+    <form id="taskForm" class="row">
+      <input id="taskInput" placeholder="What do you need to finish?" aria-label="New task" required>
+      <button type="submit">Add task</button>
+    </form>
+    <ul id="taskList"></ul>
+  </section>
+
+  <section id="notes">
+    <h2>Notes</h2>
+    <form id="noteForm">
+      <input id="noteTitle" placeholder="Title" aria-label="Note title" required>
+      <textarea id="noteBody" rows="4" placeholder="Write your note" aria-label="Note text" required></textarea>
+      <button type="submit">Save note</button>
+    </form>
+    <div id="noteList" class="grid"></div>
+  </section>
+
+  <section id="timetable">
+    <h2>Weekly Timetable</h2>
+    <form id="classForm" class="row">
+      <select id="day" aria-label="Day"></select>
+      <input id="subject" placeholder="Subject" aria-label="Subject" required>
+      <input id="time" type="time" aria-label="Start time" required>
+      <button type="submit">Add class</button>
+    </form>
+    <div id="week"></div>
+  </section>
+
+  <section id="exam">
+    <h2>Exam Countdown</h2>
+    <form id="examForm" class="row">
+      <input id="examName" placeholder="Exam name" aria-label="Exam name" required>
+      <input id="examDate" type="date" aria-label="Exam date" required>
+      <button type="submit">Add exam</button>
+    </form>
+    <ul id="examList"></ul>
+  </section>
+
+  <section id="quotes">
+    <h2>Motivation</h2>
+    <blockquote id="quote"></blockquote>
+    <button id="newQuote" type="button">New quote</button>
+  </section>
+
+  <section id="login">
+    <div class="card loginCard">
+      <h2 id="loginTitle">Login</h2>
+      <form id="loginForm">
+        <input id="loginEmail" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required>
+        <input id="loginPassword" type="password" placeholder="Password (min 6 chars)" aria-label="Password" autocomplete="current-password" minlength="6" required>
+        <div class="loginActions">
+          <button type="button" id="loginHome" class="secondary">Return home</button>
+          <button type="submit" id="loginSubmit">Login</button>
+        </div>
+      </form>
+
+      <div class="divider">or</div>
+
+      <button type="button" id="googleLoginBtn" class="googleBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.8c2.2-2.1 3.6-5.1 3.6-8.8z"/>
+          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.8-3c-1.1.7-2.5 1.2-4.2 1.2-3.2 0-5.9-2.2-6.9-5.1H1.2v3.1C3.2 21.3 7.3 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.1 14.2c-.2-.7-.4-1.5-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l3.9-3.1z"/>
+          <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l3.9 3.1c1-2.9 3.7-5 6.9-5z"/>
+        </svg>
+        Continue with Google
+      </button>
+
+      <div class="authSwitch">
+        <span id="authSwitchText">Don't have an account?</span>
+        <button type="button" id="authSwitchBtn">Sign up</button>
+      </div>
+      <p id="authMsg" role="status"></p>
+    </div>
+  </section>
+
+  <p id="warning" role="alert"></p>
+</main>
+
+<script>
+// ============================================================================
+// 1. SUPABASE CONFIGURATION
+// Replace these two values with your Supabase Project URL and Anon Key
+// Found in Supabase Dashboard -> Project Settings -> API
+// ============================================================================
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+const isSupabaseConfigured =
+  SUPABASE_URL.startsWith("http") &&
+  !SUPABASE_URL.includes("YOUR_SUPABASE_URL") &&
+  !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY") &&
+  typeof window.supabase !== "undefined";
+
+const sb = isSupabaseConfigured
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
+const $ = id => document.getElementById(id);
+const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const quotes = [
+  "Keep going!",
+  "You can do it!",
+  "Study smart, not hard.",
+  "One page at a time.",
+  "Small steps still count.",
+  "Start now, improve later.",
+  "Rest is part of the work."
+];
+
+// LocalStorage helpers (used when not signed in or Supabase isn't configured yet)
+function load(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
+}
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); }
+  catch { $("warning").textContent = "Your browser is blocking storage, so changes won’t be saved."; }
+}
+
+let currentUser = null;
+let isSignUpMode = false;
+let tasks = load("tasks", []);
+let notes = load("notes", []);
+let exams = load("exams", []);
+let timetable = load("timetable", {});
+days.forEach(d => timetable[d] ||= []);
+
+function resetTimetable() {
+  timetable = {};
+  days.forEach(d => timetable[d] = []);
+}
+
+// Build elements with textContent so typed text can never run as code
+function el(tag, text, className) {
+  const e = document.createElement(tag);
+  e.textContent = text || "";
+  if (className) e.className = className;
+  return e;
+}
+function removeBtn(label, action) {
+  const b = el("button", "Delete");
+  b.type = "button";
+  b.setAttribute("aria-label", "Delete " + label);
+  b.onclick = async () => { await action(); render(); };
+  return b;
+}
+const todayName = () => days[new Date().getDay()];
+
+// Whole calendar days between today and the exam
+function daysLeft(date) {
+  const [y, m, d] = date.split("-").map(Number);
+  const now = new Date();
+  return (Date.UTC(y, m - 1, d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000;
+}
+const countdown = n => n > 1 ? n + " days left" : n === 1 ? "1 day left" : n === 0 ? "Today. Good luck!" : "Finished";
+
+// ============================================================================
+// 2. SUPABASE DATA SYNC
+// ============================================================================
+async function loadAllFromSupabase() {
+  if (!sb || !currentUser) return;
+  $("warning").textContent = "";
+
+  const [tRes, nRes, cRes, eRes] = await Promise.all([
+    sb.from("tasks").select("*").order("created_at", { ascending: true }),
+    sb.from("notes").select("*").order("created_at", { ascending: true }),
+    sb.from("timetable").select("*").order("time", { ascending: true }),
+    sb.from("exams").select("*").order("date", { ascending: true })
+  ]);
+
+  const err = tRes.error || nRes.error || cRes.error || eRes.error;
+  if (err) {
+    $("warning").textContent = "Database error: " + err.message;
+    return;
+  }
+
+  tasks = tRes.data || [];
+  notes = nRes.data || [];
+  exams = eRes.data || [];
+  resetTimetable();
+  (cRes.data || []).forEach(c => {
+    if (timetable[c.day]) timetable[c.day].push(c);
+  });
+  days.forEach(d => timetable[d].sort((a, b) => a.time.localeCompare(b.time)));
+  render();
+}
+
+function loadLocalData() {
+  tasks = load("tasks", []);
+  notes = load("notes", []);
+  exams = load("exams", []);
+  timetable = load("timetable", {});
+  days.forEach(d => timetable[d] ||= []);
+  render();
+}
+
+// ============================================================================
+// 3. RENDER UI
+// ============================================================================
+function render() {
+  $("taskList").replaceChildren(...tasks.map((t, i) => {
+    const li = el("li", "", t.done ? "done" : "");
+    const box = el("input");
+    box.type = "checkbox";
+    box.checked = !!t.done;
+    box.setAttribute("aria-label", "Completed: " + t.text);
+    box.onchange = async () => {
+      t.done = box.checked;
+      if (sb && currentUser && t.id) {
+        const { error } = await sb.from("tasks").update({ done: t.done }).eq("id", t.id);
+        if (error) $("warning").textContent = error.message;
+      } else {
+        save("tasks", tasks);
+      }
+      render();
+    };
+    li.append(box, el("span", t.text), removeBtn(t.text, async () => {
+      if (sb && currentUser && t.id) {
+        const { error } = await sb.from("tasks").delete().eq("id", t.id);
+        if (error) { $("warning").textContent = error.message; return; }
+      }
+      tasks.splice(i, 1);
+      if (!currentUser) save("tasks", tasks);
+    }));
+    return li;
+  }));
+  if (!tasks.length) $("taskList").append(el("p", "No tasks yet. Add your first one above."));
+
+  $("noteList").replaceChildren(...notes.map((n, i) => {
+    const card = el("div", "", "note");
+    card.append(el("h3", n.title), el("p", n.body), removeBtn(n.title, async () => {
+      if (sb && currentUser && n.id) {
+        const { error } = await sb.from("notes").delete().eq("id", n.id);
+        if (error) { $("warning").textContent = error.message; return; }
+      }
+      notes.splice(i, 1);
+      if (!currentUser) save("notes", notes);
+    }));
+    return card;
+  }));
+
+  $("week").replaceChildren(...days.map(d => {
+    const card = el("div", "", d === todayName() ? "day today" : "day");
+    card.append(el("h3", d[0].toUpperCase() + d.slice(1)));
+    timetable[d].forEach((c, i) => {
+      const row = el("div");
+      row.append(el("span", c.time + "  " + c.subject), removeBtn(c.subject, async () => {
+        if (sb && currentUser && c.id) {
+          const { error } = await sb.from("timetable").delete().eq("id", c.id);
+          if (error) { $("warning").textContent = error.message; return; }
+        }
+        timetable[d].splice(i, 1);
+        if (!currentUser) save("timetable", timetable);
+      }));
+      card.append(row);
+    });
+    if (!timetable[d].length) card.append(el("span", "No classes"));
+    return card;
+  }));
+
+  exams.sort((a, b) => a.date.localeCompare(b.date));
+  $("examList").replaceChildren(...exams.map((x, i) => {
+    const li = el("li");
+    li.append(el("span", x.name + " (" + x.date + ")"), el("b", countdown(daysLeft(x.date))), removeBtn(x.name, async () => {
+      if (sb && currentUser && x.id) {
+        const { error } = await sb.from("exams").delete().eq("id", x.id);
+        if (error) { $("warning").textContent = error.message; return; }
+      }
+      exams.splice(i, 1);
+      if (!currentUser) save("exams", exams);
+    }));
+    return li;
+  }));
+
+  const next = exams.find(x => daysLeft(x.date) >= 0);
+  $("sTasks").textContent = tasks.filter(t => !t.done).length;
+  $("sClasses").textContent = timetable[todayName()].length;
+  $("sExam").textContent = next ? daysLeft(next.date) : "–";
+  $("sExamText").textContent = next ? "days until " + next.name : "no exam added yet";
+}
+
+// ============================================================================
+// 4. FORMS (Create items in Supabase or LocalStorage)
+// ============================================================================
+function onSubmit(id, action) {
+  $(id).onsubmit = async e => {
+    e.preventDefault();
+    await action();
+    e.target.reset();
+    render();
+  };
+}
+
+onSubmit("taskForm", async () => {
+  const text = $("taskInput").value.trim();
+  if (!text) return;
+  if (sb && currentUser) {
+    const { data, error } = await sb.from("tasks").insert([{ text, done: false, user_id: currentUser.id }]).select().single();
+    if (error) { $("warning").textContent = error.message; return; }
+    tasks.push(data);
+  } else {
+    tasks.push({ text, done: false });
+    save("tasks", tasks);
+  }
+});
+
+onSubmit("noteForm", async () => {
+  const title = $("noteTitle").value.trim();
+  const body = $("noteBody").value.trim();
+  if (!title || !body) return;
+  if (sb && currentUser) {
+    const { data, error } = await sb.from("notes").insert([{ title, body, user_id: currentUser.id }]).select().single();
+    if (error) { $("warning").textContent = error.message; return; }
+    notes.push(data);
+  } else {
+    notes.push({ title, body });
+    save("notes", notes);
+  }
+});
+
+onSubmit("classForm", async () => {
+  const d = $("day").value;
+  const subject = $("subject").value.trim();
+  const time = $("time").value;
+  if (!subject || !time) return;
+  if (sb && currentUser) {
+    const { data, error } = await sb.from("timetable").insert([{ day: d, subject, time, user_id: currentUser.id }]).select().single();
+    if (error) { $("warning").textContent = error.message; return; }
+    timetable[d].push(data);
+  } else {
+    timetable[d].push({ subject, time });
+    save("timetable", timetable);
+  }
+  timetable[d].sort((a, b) => a.time.localeCompare(b.time));
+});
+
+onSubmit("examForm", async () => {
+  const name = $("examName").value.trim();
+  const date = $("examDate").value;
+  if (!name || !date) return;
+  if (sb && currentUser) {
+    const { data, error } = await sb.from("exams").insert([{ name, date, user_id: currentUser.id }]).select().single();
+    if (error) { $("warning").textContent = error.message; return; }
+    exams.push(data);
+  } else {
+    exams.push({ name, date });
+    save("exams", exams);
+  }
+});
+
+days.forEach(d => $("day").add(new Option(d[0].toUpperCase() + d.slice(1), d)));
+
+// ============================================================================
+// 5. NAVIGATION
+// ============================================================================
+function show(page) {
+  if (!$(page) || $(page).tagName !== "SECTION") page = "home";
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("show", s.id === page));
+  document.querySelectorAll("[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+}
+document.querySelectorAll("[data-page]").forEach(b => b.onclick = () => location.hash = b.dataset.page);
+window.onhashchange = () => show(location.hash.slice(1));
+
+// ============================================================================
+// 6. AUTHENTICATION (Email/Password + Google OAuth via Supabase)
+// ============================================================================
+const authNavBtn = $("authNavBtn");
+const authMsg = $("authMsg");
+
+function setAuthMessage(text, type = "") {
+  authMsg.textContent = text;
+  authMsg.className = type;
+}
+
+function updateAuthUI() {
+  if (currentUser) {
+    authNavBtn.textContent = "Logout";
+    $("userBadge").textContent = currentUser.email || "Signed in";
+    authNavBtn.onclick = async () => {
+      if (sb) await sb.auth.signOut();
+      currentUser = null;
+      loadLocalData();
+      updateAuthUI();
+      location.hash = "home";
+    };
+  } else {
+    authNavBtn.textContent = "Login";
+    $("userBadge").textContent = isSupabaseConfigured ? "Not signed in (Local)" : "Local mode (Setup Supabase)";
+    authNavBtn.onclick = () => {
+      setAuthMessage("");
+      location.hash = "login";
+    };
+  }
+}
+
+$("authSwitchBtn").onclick = () => {
+  isSignUpMode = !isSignUpMode;
+  $("loginTitle").textContent = isSignUpMode ? "Create Account" : "Login";
+  $("loginSubmit").textContent = isSignUpMode ? "Sign up" : "Login";
+  $("authSwitchText").textContent = isSignUpMode ? "Already have an account?" : "Don't have an account?";
+  $("authSwitchBtn").textContent = isSignUpMode ? "Login" : "Sign up";
+  setAuthMessage("");
+};
+
+$("loginForm").onsubmit = async e => {
+  e.preventDefault();
+  if (!sb) {
+    setAuthMessage("Add your SUPABASE_URL and SUPABASE_ANON_KEY in the <script> first.", "error");
+    return;
+  }
+  const email = $("loginEmail").value.trim();
+  const password = $("loginPassword").value;
+  setAuthMessage("Please wait...");
+
+  if (isSignUpMode) {
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) return setAuthMessage(error.message, "error");
+    if (data.user && !data.session) {
+      setAuthMessage("Account created! Check your email to confirm, then log in.", "success");
+    } else {
+      setAuthMessage("Signed up and logged in!", "success");
+      $("loginForm").reset();
+      location.hash = "home";
+    }
+  } else {
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return setAuthMessage(error.message, "error");
+    setAuthMessage("");
+    $("loginForm").reset();
+    location.hash = "home";
+  }
+};
+
+$("googleLoginBtn").onclick = async () => {
+  if (!sb) {
+    setAuthMessage("Add your SUPABASE_URL and SUPABASE_ANON_KEY in the <script> first.", "error");
+    return;
+  }
+  setAuthMessage("Redirecting to Google...");
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: window.location.href.split("#")[0]
+    }
+  });
+  if (error) setAuthMessage(error.message, "error");
+};
+
+$("loginHome").onclick = () => location.hash = "home";
+
+if (sb) {
+  sb.auth.onAuthStateChange(async (_event, session) => {
+    currentUser = session ? session.user : null;
+    updateAuthUI();
+    if (currentUser) {
+      await loadAllFromSupabase();
+    } else {
+      loadLocalData();
+    }
+  });
+} else {
+  updateAuthUI();
+}
+
+// ============================================================================
+// 7. QUOTES & DARK MODE
+// ============================================================================
+let last = -1;
+function newQuote() {
+  let i;
+  do { i = Math.floor(Math.random() * quotes.length); } while (i === last);
+  last = i;
+  $("quote").textContent = quotes[i];
+}
+$("newQuote").onclick = newQuote;
+
+function setTheme(theme) {
+  document.body.classList.toggle("dark", theme === "dark");
+  $("theme").textContent = theme === "dark" ? "Light mode" : "Dark mode";
+}
+setTheme(load("theme", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+$("theme").onclick = () => {
+  const theme = document.body.classList.contains("dark") ? "light" : "dark";
+  setTheme(theme);
+  save("theme", theme);
+};
+
+render();
+newQuote();
+show(location.hash.slice(1));
+setInterval(() => { if (!document.activeElement.matches("input,textarea,select")) render(); }, 60000);
+</script>
+</body>
+</html>
