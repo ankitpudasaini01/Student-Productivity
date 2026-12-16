@@ -667,6 +667,12 @@ blockquote {
   margin-top: 0;
 }
 
+.loginNotice {
+  font-size: 0.92rem;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+
 #loginForm {
   display: grid;
   gap: 10px;
@@ -778,8 +784,8 @@ blockquote {
 <main>
   <section id="home">
     <div class="heroBanner">
-      <h1>Your study day, on one page.</h1>
-      <p class="heroSub">Track tasks, build focus streaks, and scroll down to learn smarter study habits.</p>
+      <h1 id="heroTitle">Your study day, on one page.</h1>
+      <p id="heroSub" class="heroSub">Log in to unlock your personal To-Do list, Notes, Timetable, and Exam Tracker.</p>
       <div class="heroPills">
         <a class="pill" href="#focusZone">Focus Timer</a>
         <a class="pill" href="#quizZone">Brain Quiz</a>
@@ -894,6 +900,7 @@ blockquote {
   <section id="login">
     <div class="card loginCard">
       <h2 id="loginTitle">Login</h2>
+      <p id="loginNotice" class="loginNotice">Sign in to access your personal To-Do, Notes, Timetable, and Exam dashboard.</p>
       <form id="loginForm">
         <input id="loginUsername" type="text" placeholder="Username" aria-label="Username" class="hidden">
         <input id="loginEmail" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required>
@@ -958,7 +965,6 @@ const quotes = [
   "Rest is part of the work."
 ];
 
-// LocalStorage helpers
 function load(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
 }
@@ -970,15 +976,19 @@ function save(key, value) {
 let currentUser = null;
 let currentProfile = null;
 let isSignUpMode = false;
-let tasks = load("tasks", []);
-let notes = load("notes", []);
-let exams = load("exams", []);
-let timetable = load("timetable", {});
-days.forEach(d => timetable[d] ||= []);
+let tasks = [];
+let notes = [];
+let exams = [];
+let timetable = {};
+days.forEach(d => timetable[d] = []);
 
-function resetTimetable() {
+function clearWorkspaceData() {
+  tasks = [];
+  notes = [];
+  exams = [];
   timetable = {};
   days.forEach(d => timetable[d] = []);
+  render();
 }
 
 function el(tag, text, className) {
@@ -1004,7 +1014,7 @@ function daysLeft(date) {
 const countdown = n => n > 1 ? n + " days left" : n === 1 ? "1 day left" : n === 0 ? "Today. Good luck!" : "Finished";
 
 // ============================================================================
-// 2. SUPABASE PROFILE & DATA SYNC
+// 2. SUPABASE PROFILE & PERSONAL DATA SYNC
 // ============================================================================
 async function syncProfileOnLogin(user, usernameOverride = "") {
   if (!sb || !user) return;
@@ -1048,20 +1058,11 @@ async function loadAllFromSupabase() {
   tasks = tRes.data || [];
   notes = nRes.data || [];
   exams = eRes.data || [];
-  resetTimetable();
+  days.forEach(d => timetable[d] = []);
   (cRes.data || []).forEach(c => {
     if (timetable[c.day]) timetable[c.day].push(c);
   });
   days.forEach(d => timetable[d].sort((a, b) => a.time.localeCompare(b.time)));
-  render();
-}
-
-function loadLocalData() {
-  tasks = load("tasks", []);
-  notes = load("notes", []);
-  exams = load("exams", []);
-  timetable = load("timetable", {});
-  days.forEach(d => timetable[d] ||= []);
   render();
 }
 
@@ -1076,22 +1077,17 @@ function render() {
     box.checked = !!t.done;
     box.setAttribute("aria-label", "Completed: " + t.text);
     box.onchange = async () => {
+      if (!currentUser || !sb || !t.id) return;
       t.done = box.checked;
-      if (sb && currentUser && t.id) {
-        const { error } = await sb.from("tasks").update({ done: t.done }).eq("id", t.id);
-        if (error) $("warning").textContent = error.message;
-      } else {
-        save("tasks", tasks);
-      }
+      const { error } = await sb.from("tasks").update({ done: t.done }).eq("id", t.id);
+      if (error) $("warning").textContent = error.message;
       render();
     };
     li.append(box, el("span", t.text), removeBtn(t.text, async () => {
-      if (sb && currentUser && t.id) {
-        const { error } = await sb.from("tasks").delete().eq("id", t.id);
-        if (error) { $("warning").textContent = error.message; return; }
-      }
+      if (!currentUser || !sb || !t.id) return;
+      const { error } = await sb.from("tasks").delete().eq("id", t.id);
+      if (error) { $("warning").textContent = error.message; return; }
       tasks.splice(i, 1);
-      if (!currentUser) save("tasks", tasks);
     }));
     return li;
   }));
@@ -1100,12 +1096,10 @@ function render() {
   $("noteList").replaceChildren(...notes.map((n, i) => {
     const card = el("div", "", "note");
     card.append(el("h3", n.title), el("p", n.body), removeBtn(n.title, async () => {
-      if (sb && currentUser && n.id) {
-        const { error } = await sb.from("notes").delete().eq("id", n.id);
-        if (error) { $("warning").textContent = error.message; return; }
-      }
+      if (!currentUser || !sb || !n.id) return;
+      const { error } = await sb.from("notes").delete().eq("id", n.id);
+      if (error) { $("warning").textContent = error.message; return; }
       notes.splice(i, 1);
-      if (!currentUser) save("notes", notes);
     }));
     return card;
   }));
@@ -1116,12 +1110,10 @@ function render() {
     timetable[d].forEach((c, i) => {
       const row = el("div");
       row.append(el("span", c.time + "  " + c.subject), removeBtn(c.subject, async () => {
-        if (sb && currentUser && c.id) {
-          const { error } = await sb.from("timetable").delete().eq("id", c.id);
-          if (error) { $("warning").textContent = error.message; return; }
-        }
+        if (!currentUser || !sb || !c.id) return;
+        const { error } = await sb.from("timetable").delete().eq("id", c.id);
+        if (error) { $("warning").textContent = error.message; return; }
         timetable[d].splice(i, 1);
-        if (!currentUser) save("timetable", timetable);
       }));
       card.append(row);
     });
@@ -1133,29 +1125,34 @@ function render() {
   $("examList").replaceChildren(...exams.map((x, i) => {
     const li = el("li");
     li.append(el("span", x.name + " (" + x.date + ")"), el("b", countdown(daysLeft(x.date))), removeBtn(x.name, async () => {
-      if (sb && currentUser && x.id) {
-        const { error } = await sb.from("exams").delete().eq("id", x.id);
-        if (error) { $("warning").textContent = error.message; return; }
-      }
+      if (!currentUser || !sb || !x.id) return;
+      const { error } = await sb.from("exams").delete().eq("id", x.id);
+      if (error) { $("warning").textContent = error.message; return; }
       exams.splice(i, 1);
-      if (!currentUser) save("exams", exams);
     }));
     return li;
   }));
 
   const next = exams.find(x => daysLeft(x.date) >= 0);
-  $("sTasks").textContent = tasks.filter(t => !t.done).length;
-  $("sClasses").textContent = timetable[todayName()].length;
-  $("sExam").textContent = next ? daysLeft(next.date) : "–";
-  $("sExamText").textContent = next ? "days until " + next.name : "no exam added yet";
+  $("sTasks").textContent = currentUser ? tasks.filter(t => !t.done).length : "🔒";
+  $("sClasses").textContent = currentUser ? timetable[todayName()].length : "🔒";
+  $("sExam").textContent = currentUser ? (next ? daysLeft(next.date) : "–") : "🔒";
+  $("sExamText").textContent = currentUser
+    ? (next ? "days until " + next.name : "no exam added yet")
+    : "log in to view";
 }
 
 // ============================================================================
-// 4. FORMS (Create items in Supabase or LocalStorage)
+// 4. FORMS (Protected: require login + Supabase)
 // ============================================================================
 function onSubmit(id, action) {
   $(id).onsubmit = async e => {
     e.preventDefault();
+    if (!currentUser) {
+      setAuthMessage("Please log in to save your personal data.", "error");
+      location.hash = "login";
+      return;
+    }
     await action();
     e.target.reset();
     render();
@@ -1164,70 +1161,61 @@ function onSubmit(id, action) {
 
 onSubmit("taskForm", async () => {
   const text = $("taskInput").value.trim();
-  if (!text) return;
-  if (sb && currentUser) {
-    const { data, error } = await sb.from("tasks").insert([{ text, done: false, user_id: currentUser.id }]).select().single();
-    if (error) { $("warning").textContent = error.message; return; }
-    tasks.push(data);
-  } else {
-    tasks.push({ text, done: false });
-    save("tasks", tasks);
-  }
+  if (!text || !sb) return;
+  const { data, error } = await sb.from("tasks").insert([{ text, done: false, user_id: currentUser.id }]).select().single();
+  if (error) { $("warning").textContent = error.message; return; }
+  tasks.push(data);
 });
 
 onSubmit("noteForm", async () => {
   const title = $("noteTitle").value.trim();
   const body = $("noteBody").value.trim();
-  if (!title || !body) return;
-  if (sb && currentUser) {
-    const { data, error } = await sb.from("notes").insert([{ title, body, user_id: currentUser.id }]).select().single();
-    if (error) { $("warning").textContent = error.message; return; }
-    notes.push(data);
-  } else {
-    notes.push({ title, body });
-    save("notes", notes);
-  }
+  if (!title || !body || !sb) return;
+  const { data, error } = await sb.from("notes").insert([{ title, body, user_id: currentUser.id }]).select().single();
+  if (error) { $("warning").textContent = error.message; return; }
+  notes.push(data);
 });
 
 onSubmit("classForm", async () => {
   const d = $("day").value;
   const subject = $("subject").value.trim();
   const time = $("time").value;
-  if (!subject || !time) return;
-  if (sb && currentUser) {
-    const { data, error } = await sb.from("timetable").insert([{ day: d, subject, time, user_id: currentUser.id }]).select().single();
-    if (error) { $("warning").textContent = error.message; return; }
-    timetable[d].push(data);
-  } else {
-    timetable[d].push({ subject, time });
-    save("timetable", timetable);
-  }
+  if (!subject || !time || !sb) return;
+  const { data, error } = await sb.from("timetable").insert([{ day: d, subject, time, user_id: currentUser.id }]).select().single();
+  if (error) { $("warning").textContent = error.message; return; }
+  timetable[d].push(data);
   timetable[d].sort((a, b) => a.time.localeCompare(b.time));
 });
 
 onSubmit("examForm", async () => {
   const name = $("examName").value.trim();
   const date = $("examDate").value;
-  if (!name || !date) return;
-  if (sb && currentUser) {
-    const { data, error } = await sb.from("exams").insert([{ name, date, user_id: currentUser.id }]).select().single();
-    if (error) { $("warning").textContent = error.message; return; }
-    exams.push(data);
-  } else {
-    exams.push({ name, date });
-    save("exams", exams);
-  }
+  if (!name || !date || !sb) return;
+  const { data, error } = await sb.from("exams").insert([{ name, date, user_id: currentUser.id }]).select().single();
+  if (error) { $("warning").textContent = error.message; return; }
+  exams.push(data);
 });
 
 days.forEach(d => $("day").add(new Option(d[0].toUpperCase() + d.slice(1), d)));
 
 // ============================================================================
-// 5. NAVIGATION (supports in-page #anchors on Home + section switching)
+// 5. AUTH-GATED NAVIGATION
 // ============================================================================
+const protectedPages = new Set(["todo", "notes", "timetable", "exam"]);
 const sectionIds = new Set(["home", "todo", "notes", "timetable", "exam", "quotes", "login"]);
 
 function show(hash) {
-  const target = hash || "home";
+  let target = hash || "home";
+
+  // Redirect to Login if trying to access any personal service while logged out
+  if (protectedPages.has(target) && !currentUser) {
+    setAuthMessage("Please log in or sign up to access your personal " + target + " workspace.", "error");
+    target = "login";
+    if (location.hash !== "#login") {
+      history.replaceState(null, "", "#login");
+    }
+  }
+
   if (sectionIds.has(target)) {
     document.querySelectorAll("section").forEach(s => s.classList.toggle("show", s.id === target));
     document.querySelectorAll("[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === target));
@@ -1240,7 +1228,18 @@ function show(hash) {
     show("home");
   }
 }
-document.querySelectorAll("[data-page]").forEach(b => b.onclick = () => location.hash = b.dataset.page);
+
+document.querySelectorAll("[data-page]").forEach(b => {
+  b.onclick = () => {
+    const page = b.dataset.page;
+    if (protectedPages.has(page) && !currentUser) {
+      setAuthMessage("Please log in or sign up to access your personal workspace.", "error");
+      location.hash = "login";
+      return;
+    }
+    location.hash = page;
+  };
+});
 window.onhashchange = () => show(location.hash.slice(1));
 
 // ============================================================================
@@ -1300,7 +1299,6 @@ $("timerReset").onclick = () => {
 };
 renderTimer();
 
-// Interactive Brain Quiz
 const quizBank = [
   { topic: "Study Science", q: "Which technique builds stronger memory than re-reading notes?", opts: ["Active Recall", "Highlighting everything", "Cramming all night", "Copying word-for-word"], ans: 0, exp: "Testing yourself forces your brain to retrieve information, strengthening neural pathways." },
   { topic: "Physics", q: "What is the SI unit of electrical resistance?", opts: ["Volt", "Ampere", "Ohm", "Watt"], ans: 2, exp: "Resistance is measured in Ohms (Ω), named after Georg Simon Ohm." },
@@ -1348,7 +1346,6 @@ $("nextQuizBtn").onclick = () => {
 };
 renderQuiz();
 
-// Scroll & Learn Cards
 const studyHacks = [
   { tag: "Memory", title: "Active Recall", summary: "Close your book and quiz yourself instead of re-reading.", detail: "After reading one page, look away and write down 3 key ideas from memory. Checking what you missed locks it in twice as fast." },
   { tag: "Timing", title: "Spaced Repetition", summary: "Review material at growing intervals over days.", detail: "Review new notes after 1 day, 3 days, 7 days, and 14 days. You will remember far more with less total study time." },
@@ -1365,7 +1362,6 @@ $("learnGrid").replaceChildren(...studyHacks.map(h => {
   return card;
 }));
 
-// Scroll-reveal observer
 const observer = new IntersectionObserver(entries => {
   entries.forEach(entry => {
     if (entry.isIntersecting) entry.target.classList.add("visible");
@@ -1374,7 +1370,7 @@ const observer = new IntersectionObserver(entries => {
 document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
 
 // ============================================================================
-// 7. AUTHENTICATION (Email/Password + Profiles Table via Supabase)
+// 7. AUTHENTICATION & PERSONALIZED INTERFACE
 // ============================================================================
 const authNavBtn = $("authNavBtn");
 const authMsg = $("authMsg");
@@ -1386,15 +1382,17 @@ function setAuthMessage(text, type = "") {
 
 function updateAuthUI() {
   if (currentUser) {
+    const label = currentProfile?.username || currentUser.user_metadata?.username || currentUser.email || "Student";
     authNavBtn.textContent = "Logout";
-    const label = currentProfile?.username || currentUser.user_metadata?.username || currentUser.email || "Signed in";
     $("userBadge").textContent = label;
     $("userBadge").classList.remove("hidden");
+    $("heroTitle").textContent = "Welcome back, " + label + "!";
+    $("heroSub").textContent = "Your personal study workspace is synced and ready.";
     authNavBtn.onclick = async () => {
       if (sb) await sb.auth.signOut();
       currentUser = null;
       currentProfile = null;
-      loadLocalData();
+      clearWorkspaceData();
       updateAuthUI();
       location.hash = "home";
     };
@@ -1402,6 +1400,8 @@ function updateAuthUI() {
     authNavBtn.textContent = "Login";
     $("userBadge").textContent = "";
     $("userBadge").classList.add("hidden");
+    $("heroTitle").textContent = "Your study day, on one page.";
+    $("heroSub").textContent = "Log in to unlock your personal To-Do list, Notes, Timetable, and Exam Tracker.";
     authNavBtn.onclick = () => {
       setAuthMessage("");
       location.hash = "login";
@@ -1423,7 +1423,7 @@ $("authSwitchBtn").onclick = () => {
 $("loginForm").onsubmit = async e => {
   e.preventDefault();
   if (!sb) {
-    setAuthMessage("Add your SUPABASE_URL and SUPABASE_ANON_KEY in the <script> first.", "error");
+    setAuthMessage("Setup required: paste your SUPABASE_URL and SUPABASE_ANON_KEY in the <script>.", "error");
     return;
   }
   const username = $("loginUsername").value.trim();
@@ -1441,18 +1441,24 @@ $("loginForm").onsubmit = async e => {
     if (data.user && !data.session) {
       setAuthMessage("Account created! Check your email to confirm, then log in.", "success");
     } else {
+      currentUser = data.user;
       await syncProfileOnLogin(data.user, username);
-      setAuthMessage("Signed up and logged in!", "success");
+      await loadAllFromSupabase();
+      updateAuthUI();
+      setAuthMessage("");
       $("loginForm").reset();
-      location.hash = "home";
+      location.hash = "todo";
     }
   } else {
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) return setAuthMessage(error.message, "error");
+    currentUser = data.user;
     await syncProfileOnLogin(data.user);
+    await loadAllFromSupabase();
+    updateAuthUI();
     setAuthMessage("");
     $("loginForm").reset();
-    location.hash = "home";
+    location.hash = "todo";
   }
 };
 
@@ -1465,9 +1471,11 @@ if (sb) {
     if (currentUser) {
       await syncProfileOnLogin(currentUser);
       await loadAllFromSupabase();
+      show(location.hash.slice(1));
     } else {
       currentProfile = null;
-      loadLocalData();
+      clearWorkspaceData();
+      show(location.hash.slice(1));
     }
   });
 } else {
