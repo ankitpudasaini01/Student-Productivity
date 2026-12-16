@@ -940,13 +940,12 @@ setTimeout(() => {
 // 1. SUPABASE CONFIGURATION
 // Replace these two values with your Supabase Project URL and Publishable/Anon Key
 // ============================================================================
-const SUPABASE_URL = "https://fkifktrbllqpflhaslrd.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://fkifktrbllqpflhaslrd.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_Oqz1G4FlvT_enkiOGYFM0g_y9qk-qUk";
 
 const isSupabaseConfigured =
-  SUPABASE_URL.startsWith("http") &&
-  !SUPABASE_URL.includes("https://fkifktrbllqpflhaslrd.supabase.co/rest/v1/") &&
-  !SUPABASE_ANON_KEY.includes("sb_publishable_Oqz1G4FlvT_enkiOGYFM0g_y9qk-qUk") &&
+  SUPABASE_URL.startsWith("https://") &&
+  SUPABASE_ANON_KEY.length > 20 &&
   typeof window.supabase !== "undefined";
 
 const sb = isSupabaseConfigured
