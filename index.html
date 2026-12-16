@@ -911,7 +911,16 @@ blockquote {
         </div>
       </form>
 
-      <div class="authSwitch">
+      <form id="otpForm" class="hidden" style="display:grid; gap:10px;">
+        <input id="otpCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter 6-digit OTP" aria-label="6-digit OTP" autocomplete="one-time-code" required>
+        <div class="loginActions">
+          <button type="button" id="otpBack" class="secondary">Back</button>
+          <button type="submit" id="otpVerifyBtn">Verify OTP</button>
+        </div>
+        <button type="button" id="otpResendBtn" class="secondary">Resend OTP</button>
+      </form>
+
+      <div id="authSwitchRow" class="authSwitch">
         <span id="authSwitchText">Don't have an account?</span>
         <button type="button" id="authSwitchBtn">Sign up</button>
       </div>
@@ -952,6 +961,7 @@ const sb = isSupabaseConfigured
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 
+
 const $ = id => document.getElementById(id);
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const quotes = [
@@ -975,6 +985,8 @@ function save(key, value) {
 let currentUser = null;
 let currentProfile = null;
 let isSignUpMode = false;
+let pendingOtpEmail = "";
+let pendingOtpUsername = "";
 let tasks = [];
 let notes = [];
 let exams = [];
@@ -1419,6 +1431,54 @@ $("authSwitchBtn").onclick = () => {
   setAuthMessage("");
 };
 
+function showOtpStep(showOtp) {
+  $("loginForm").classList.toggle("hidden", showOtp);
+  $("authSwitchRow").classList.toggle("hidden", showOtp);
+  $("otpForm").classList.toggle("hidden", !showOtp);
+  $("loginTitle").textContent = showOtp ? "Verify Email OTP" : (isSignUpMode ? "Create Account" : "Login");
+  $("loginNotice").textContent = showOtp
+    ? "Enter the 6-digit OTP sent to " + pendingOtpEmail
+    : "Sign in to access your personal To-Do, Notes, Timetable, and Exam dashboard.";
+}
+
+$("otpBack").onclick = () => {
+  showOtpStep(false);
+  setAuthMessage("");
+};
+
+$("otpResendBtn").onclick = async () => {
+  if (!sb || !pendingOtpEmail) return;
+  setAuthMessage("Sending verification email...");
+  const { error } = await sb.auth.resend({ type: "signup", email: pendingOtpEmail });
+  if (error) return setAuthMessage(error.message, "error");
+  setAuthMessage("Verification email resent! Check your inbox.", "success");
+};
+
+$("otpForm").onsubmit = async e => {
+  e.preventDefault();
+  if (!sb || !pendingOtpEmail) return;
+  const token = $("otpCode").value.trim();
+  if (token.length !== 6) return setAuthMessage("Please enter the 6-digit code.", "error");
+  setAuthMessage("Verifying...");
+
+  const { data, error } = await sb.auth.verifyOtp({
+    email: pendingOtpEmail,
+    token,
+    type: "signup"
+  });
+  if (error) return setAuthMessage(error.message, "error");
+
+  currentUser = data.user;
+  await syncProfileOnLogin(data.user, pendingOtpUsername);
+  await loadAllFromSupabase();
+  updateAuthUI();
+  setAuthMessage("");
+  $("otpForm").reset();
+  $("loginForm").reset();
+  showOtpStep(false);
+  location.hash = "todo";
+};
+
 $("loginForm").onsubmit = async e => {
   e.preventDefault();
   if (!sb) {
@@ -1438,7 +1498,10 @@ $("loginForm").onsubmit = async e => {
     });
     if (error) return setAuthMessage(error.message, "error");
     if (data.user && !data.session) {
-      setAuthMessage("Account created! Check your email to confirm, then log in.", "success");
+      pendingOtpEmail = email;
+      pendingOtpUsername = username;
+      showOtpStep(true);
+      setAuthMessage("Account created! Check your email to confirm, or turn Confirm email OFF in Supabase for instant login.", "success");
     } else {
       currentUser = data.user;
       await syncProfileOnLogin(data.user, username);
