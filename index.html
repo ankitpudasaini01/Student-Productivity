@@ -1095,6 +1095,11 @@ function isUserVerified(user) {
   return Boolean(user && user.email_confirmed_at);
 }
 
+// UI-only check; real single-admin enforcement lives in Supabase RLS & trigger
+function isAdmin() {
+  return Boolean(isUserVerified(currentUser) && currentProfile?.is_admin === true);
+}
+
 // ============================================================================
 // 2. SUPABASE PROFILE & PERSONAL DATA SYNC
 // ============================================================================
@@ -1131,11 +1136,12 @@ async function loadAllFromSupabase() {
   setWarning("");
 
   try {
+    const uid = currentUser.id;
     const [tRes, nRes, cRes, eRes] = await Promise.all([
-      sb.from("tasks").select("*").order("created_at", { ascending: true }),
-      sb.from("notes").select("*").order("created_at", { ascending: true }),
-      sb.from("timetable").select("*").order("time", { ascending: true }),
-      sb.from("exams").select("*").order("date", { ascending: true })
+      sb.from("tasks").select("*").eq("user_id", uid).order("created_at", { ascending: true }),
+      sb.from("notes").select("*").eq("user_id", uid).order("created_at", { ascending: true }),
+      sb.from("timetable").select("*").eq("user_id", uid).order("time", { ascending: true }),
+      sb.from("exams").select("*").eq("user_id", uid).order("date", { ascending: true })
     ]);
 
     const err = tRes.error || nRes.error || cRes.error || eRes.error;
@@ -1579,10 +1585,12 @@ function updateAuthUI() {
   if (isUserVerified(currentUser)) {
     const label = currentProfile?.username || currentUser.user_metadata?.username || (currentUser.email || "Student").split("@")[0];
     authNavBtn.textContent = "Logout";
-    $("userBadge").textContent = label;
+    $("userBadge").textContent = isAdmin() ? label + " (Admin)" : label;
     $("userBadge").classList.remove("hidden");
     $("heroTitle").textContent = "Welcome back, " + label + "!";
-    $("heroSub").textContent = "Your personal study workspace is synced and ready.";
+    $("heroSub").textContent = isAdmin()
+      ? "Signed in as Admin. Your study workspace is synced and ready."
+      : "Your personal study workspace is synced and ready.";
     authNavBtn.onclick = async () => {
       authNavBtn.disabled = true;
       try {
