@@ -1149,6 +1149,9 @@ function scoreKB(query) {
 }
 
 async function scoutGenerateReply(raw) {
+  if (/\b(who|whom)\b.*\b(develop|made|make|creat|built|build|own|author|program|code)/i.test(String(raw || "")) || /who is your (developer|creator|maker|owner)/i.test(String(raw || ""))) {
+    return "Developed by Ankit Pudasaini- Developer of Student Productivity";
+  }
   const cleaned = cleanPhrase(raw);
   const low = cleaned.toLowerCase();
   const nm = nameOrFriend();
@@ -1545,8 +1548,13 @@ async function callScout(payload) {
       signal: stop.signal
     });
     out = await res.json().catch(() => ({}));
-  } catch {
-    throw new Error("I couldn't reach the Scout server. Check your internet, and that the scout-chat function is deployed.");
+  } catch (err) {
+    const isAbort = err && err.name === "AbortError";
+    throw new Error(
+      isAbort
+        ? "Scout took too long to reply (over 60s). Please try again."
+        : "I couldn't reach the Scout server. Check your internet, CORS/ALLOWED_ORIGIN, and that scout-chat is deployed."
+    );
   } finally { clearTimeout(timer); }
   if (!res.ok) {
     if (res.status === 404 && !out.error) throw new Error("The scout-chat Edge Function isn't deployed yet (404).");
