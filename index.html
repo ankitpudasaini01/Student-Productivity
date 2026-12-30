@@ -30,6 +30,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Three.js for 3D My City -->
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <!-- Supabase JS SDK (for Scout Coach AI Edge Function) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
   <!-- Canvas Confetti for celebrations -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 
@@ -140,6 +142,61 @@
       width: 100% !important;
       height: 100% !important;
     }
+
+    /* Scout Coach AI Chatbot (Responsive Floating Panel) */
+    .scout-launcher {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      z-index: 80;
+    }
+    .scout-drawer {
+      position: fixed;
+      left: 20px;
+      bottom: 82px;
+      z-index: 85;
+      width: min(410px, calc(100vw - 28px));
+      height: min(600px, calc(100dvh - 112px));
+      display: flex;
+      flex-direction: column;
+      border-radius: 1.5rem;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(16px) scale(0.97);
+      transform-origin: bottom left;
+      transition: opacity 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .scout-drawer.is-open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    @media (max-width: 520px) {
+      .scout-launcher { left: 14px; bottom: 14px; }
+      .scout-drawer {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        height: min(88dvh, 680px);
+        border-radius: 1.5rem 1.5rem 0 0;
+      }
+    }
+    @keyframes scoutDotBounce {
+      0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-3px); }
+    }
+    .scout-typing span {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #06b6d4;
+      animation: scoutDotBounce 1.1s infinite ease-in-out;
+    }
+    .scout-typing span:nth-child(2) { animation-delay: 0.16s; }
+    .scout-typing span:nth-child(3) { animation-delay: 0.32s; }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-indigo-500/30">
@@ -406,6 +463,7 @@
       <button data-tab="timer" onclick="switchTab('timer')" class="app-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">Focus Timer</button>
       <button data-tab="quiz" onclick="switchTab('quiz')" class="app-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">Quiz & Hack</button>
       <button data-tab="city" onclick="switchTab('city')" class="app-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">My City</button>
+      <button data-tab="scout" onclick="switchTab('scout')" class="app-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">Scout Coach</button>
     </nav>
 
     <!-- TAB: TODAY -->
@@ -860,6 +918,58 @@
         </div>
       </div>
     </section>
+
+    <!-- TAB: SCOUT COACH AI PAGE -->
+    <section id="tab-scout" class="tab-panel hidden space-y-5 animate-in">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Scout Coach AI</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Your private study assistant powered by Supabase &amp; Gemini AI (responds in under 20s).</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="scout-page-status" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300">Preview mode · Sign in for AI</span>
+          <button type="button" id="scout-page-auth-btn" onclick="openAuthModal('signin')" class="px-4 py-1.5 rounded-xl grad-btn text-xs font-semibold">Sign In</button>
+          <button type="button" id="scout-page-clear-btn" class="px-3.5 py-1.5 rounded-xl glass text-xs font-semibold hover:bg-rose-500/15 hover:text-rose-500 transition">Clear Chat</button>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 glass rounded-3xl p-4 sm:p-5 flex flex-col h-[540px] sm:h-[600px]">
+          <div id="scout-page-feed" class="flex-1 overflow-y-auto pr-1 space-y-3" aria-live="polite"></div>
+
+          <div class="pt-3 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+            <button type="button" data-scout-prompt="What can you do for me?" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-200/70 dark:bg-slate-800/80 hover:bg-indigo-500/20 transition">What can you do?</button>
+            <button type="button" data-scout-prompt="What exams or tasks are coming up?" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-200/70 dark:bg-slate-800/80 hover:bg-indigo-500/20 transition">Upcoming exams &amp; tasks</button>
+            <button type="button" data-scout-prompt="Add a task finish math homework tomorrow high priority" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-200/70 dark:bg-slate-800/80 hover:bg-indigo-500/20 transition">Add math task</button>
+            <button type="button" data-scout-prompt="Give me a quick study tip" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-200/70 dark:bg-slate-800/80 hover:bg-indigo-500/20 transition">Study tip</button>
+            <button type="button" data-scout-prompt="Who developed you?" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-200/70 dark:bg-slate-800/80 hover:bg-indigo-500/20 transition">Who built you?</button>
+          </div>
+
+          <form id="scout-page-form" class="flex items-end gap-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+            <textarea id="scout-page-input" rows="1" maxlength="2000" placeholder="Ask Scout Coach to plan, explain, or add exams &amp; tasks..." class="flex-1 min-w-0 max-h-32 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-300/70 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+            <button type="submit" id="scout-page-send-btn" class="px-5 py-2.5 rounded-2xl grad-btn text-sm font-semibold shrink-0 disabled:opacity-50">Send</button>
+          </form>
+        </div>
+
+        <aside class="lg:col-span-4 space-y-4">
+          <div class="glass rounded-3xl p-5 space-y-3">
+            <h3 class="font-bold text-base">What Scout Can Do</h3>
+            <ul class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+              <li>• Add exams, tasks, timetable slots, and notes straight from chat.</li>
+              <li>• Summarize your upcoming deadlines, schedule, and grades.</li>
+              <li>• Build calm revision plans and explain tough topics fast.</li>
+              <li>• Sync automatically with your site account (sign in once, use everywhere).</li>
+            </ul>
+          </div>
+          <div class="glass rounded-3xl p-5 space-y-2">
+            <h3 class="font-bold text-sm">Connected Backend</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Powered by your Supabase <code class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800">scout-chat</code> Edge Function with Gemini AI. Responses are capped at a 20-second deadline for fast answers.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
   </div>
 
   <!-- ===================================================================== -->
@@ -1001,16 +1111,40 @@
         : 'flex-1 py-2 text-sm font-semibold rounded-lg transition text-slate-500 dark:text-slate-400';
     }
 
-    function handleAuthSubmit(e) {
+    async function handleAuthSubmit(e) {
       e.preventDefault();
       const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
       const nameInput = document.getElementById('auth-name').value.trim();
-      const name = authMode === 'signup' && nameInput ? nameInput : email.split('@')[0];
-      state.user = { name, email };
-      saveState();
-      renderAuthHeader();
-      closeAuthModal();
-      showToast(`Welcome, ${name}! All features are now active.`, 'success');
+      const fallbackName = authMode === 'signup' && nameInput ? nameInput : email.split('@')[0];
+      const submitBtn = document.getElementById('auth-submit-btn');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Connecting...'; }
+      try {
+        if (typeof window.__scoutAuthWithCredentials === 'function') {
+          const res = await window.__scoutAuthWithCredentials(authMode, email, password, fallbackName);
+          if (res && res.error) {
+            showToast(res.error, 'warn');
+            return;
+          }
+          if (res && res.needsConfirm) {
+            showToast('Account created! Check your email to confirm, then sign in.', 'info');
+            closeAuthModal();
+            return;
+          }
+          state.user = { name: (res && res.name) || fallbackName, email };
+        } else {
+          state.user = { name: fallbackName, email };
+        }
+        saveState();
+        renderAuthHeader();
+        closeAuthModal();
+        showToast(`Welcome, ${state.user.name}! Site & Scout Coach AI are both signed in.`, 'success');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = authMode === 'signin' ? 'Sign In' : 'Create Account';
+        }
+      }
     }
 
     function demoSignIn() {
@@ -1025,7 +1159,8 @@
       state.user = null;
       saveState();
       renderAuthHeader();
-      showToast('Signed out. You can still browse all pages freely.', 'info');
+      if (typeof window.__scoutSignOutFromSite === 'function') window.__scoutSignOutFromSite();
+      showToast('Signed out of both the site and Scout Coach.', 'info');
     }
 
     function renderAuthHeader() {
@@ -1126,6 +1261,7 @@
       if (tab === 'grades') renderGrades();
       if (tab === 'notes') renderNotes();
       if (tab === 'timer') renderTimerTaskDropdown();
+      if (tab === 'scout' && typeof window.__scoutRenderAll === 'function') window.__scoutRenderAll();
       if (tab === 'city') {
         renderCityPanel();
         setTimeout(() => {
@@ -2421,6 +2557,754 @@
       updateTimerUI();
       initHomeCity();
     });
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- SCOUT COACH AI CHATBOT (Supabase Edge Function: scout-chat / index.ts) -->
+  <!-- ===================================================================== -->
+  <button type="button" id="scout-fab" class="scout-launcher grad-btn px-4 py-3 rounded-full shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm font-bold border border-white/20" aria-expanded="false" aria-controls="scout-drawer" aria-label="Open Scout Coach AI">
+    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+    <span>Scout Coach</span>
+    <span id="scout-fab-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+  </button>
+
+  <aside id="scout-drawer" class="scout-drawer glass-strong shadow-2xl border border-indigo-500/30" role="dialog" aria-label="Scout Coach AI Assistant" aria-hidden="true">
+    <!-- Header -->
+    <div class="px-4 py-3.5 border-b border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-2 bg-gradient-to-r from-indigo-600/15 via-violet-600/10 to-cyan-500/15">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 text-white flex items-center justify-center shrink-0 shadow-md">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm leading-tight truncate">Scout Coach</div>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <span id="scout-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <span id="scout-status-text" class="truncate">Preview mode · Sign in for AI</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="scout-auth-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/25 transition">Sign In</button>
+        <button type="button" id="scout-clear-btn" title="Clear chat" aria-label="Clear chat" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-500/15 hover:text-rose-500 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </button>
+        <button type="button" id="scout-close-btn" title="Close Scout Coach" aria-label="Close Scout Coach" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-500/15 text-base leading-none transition">&times;</button>
+      </div>
+    </div>
+
+    <!-- Collapsible Supabase Auth Panel (Required by index.ts getUser) -->
+    <div id="scout-auth-panel" class="hidden px-4 py-3 border-b border-slate-200/70 dark:border-slate-700/70 bg-slate-100/70 dark:bg-slate-900/80 space-y-2.5">
+      <div id="scout-signed-view" class="hidden flex items-center justify-between gap-2 text-xs">
+        <div class="min-w-0">
+          <div id="scout-user-name" class="font-bold truncate">Signed in</div>
+          <div id="scout-user-email" class="text-[11px] text-slate-500 dark:text-slate-400 truncate"></div>
+        </div>
+        <button type="button" id="scout-signout-btn" class="px-3 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 font-semibold hover:bg-rose-500/25 transition shrink-0">Sign Out</button>
+      </div>
+      <form id="scout-auth-form" class="space-y-2">
+        <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
+          Sign in with your <strong>Supabase</strong> account to connect Scout Coach live to Gemini AI.
+        </p>
+        <input id="scout-auth-name" type="text" placeholder="Your name (for sign up)" class="hidden w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300/70 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input id="scout-auth-email" type="email" required placeholder="Email address" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300/70 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input id="scout-auth-pass" type="password" required placeholder="Password" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300/70 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <button type="submit" id="scout-auth-submit" class="px-4 py-1.5 rounded-xl grad-btn text-xs font-semibold">Sign In</button>
+          <button type="button" id="scout-auth-switch" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Need an account? Sign up</button>
+        </div>
+        <div id="scout-auth-msg" class="text-[11px] text-amber-600 dark:text-amber-400 min-h-[14px]"></div>
+      </form>
+    </div>
+
+    <!-- Chat Messages -->
+    <div id="scout-feed" class="flex-1 overflow-y-auto p-4 space-y-3" aria-live="polite"></div>
+
+    <!-- Quick Prompt Chips -->
+    <div class="px-3 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+      <button type="button" data-scout-prompt="What can you do for me?" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-200/70 dark:bg-slate-800/80 hover:bg-indigo-500/20 transition">What can you do?</button>
+      <button type="button" data-scout-prompt="What exams or tasks are coming up?" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-200/70 dark:bg-slate-800/80 hover:bg-indigo-500/20 transition">Upcoming?</button>
+      <button type="button" data-scout-prompt="Give me a quick study tip" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-200/70 dark:bg-slate-800/80 hover:bg-indigo-500/20 transition">Study tip</button>
+      <button type="button" data-scout-prompt="Who developed you?" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-200/70 dark:bg-slate-800/80 hover:bg-indigo-500/20 transition">Who built you?</button>
+    </div>
+
+    <!-- Composer -->
+    <form id="scout-form" class="p-3 border-t border-slate-200/70 dark:border-slate-700/70 flex items-end gap-2 bg-white/50 dark:bg-slate-950/50">
+      <textarea id="scout-input" rows="1" maxlength="2000" placeholder="Ask Scout Coach..." class="flex-1 min-w-0 max-h-28 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300/70 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+      <button type="submit" id="scout-send-btn" class="px-4 py-2 rounded-xl grad-btn text-xs sm:text-sm font-semibold shrink-0 disabled:opacity-50">Send</button>
+    </form>
+  </aside>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ======================================================================
+      // SCOUT COACH — Linked directly to supabase/functions/scout-chat/index.ts
+      // Keeps index.ts completely unchanged. AI key lives only in Supabase secrets.
+      // ======================================================================
+      const SUPABASE_URL = "https://fkifktrbllqpflhaslrd.supabase.co";
+      const SUPABASE_ANON_KEY = "sb_publishable_Oqz1G4FlvT_enkiOGYFM0g_y9qk-qUk";
+      const SCOUT_FUNCTION_URL = "https://fkifktrbllqpflhaslrd.supabase.co/functions/v1/scout-chat";
+      const SCOUT_STORAGE_KEY = "student_productive_scout_msgs_v2";
+      const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+      const sb = (typeof window.supabase !== "undefined" && SUPABASE_URL.startsWith("https://"))
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+          })
+        : null;
+
+      const $ = (id) => document.getElementById(id);
+      const pad2 = (n) => String(n).padStart(2, "0");
+      const hm = (t) => String(t || "").slice(0, 5);
+      const clip = (v, n) => String(v ?? "").trim().slice(0, n);
+      const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+      const sUid = () => "sc_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const localTodayISO = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      };
+      const daysUntil = (iso) => {
+        if (!iso) return NaN;
+        const [y, m, d] = iso.split("-").map(Number);
+        const n = new Date();
+        return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
+      };
+      const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) && new Date(v + "T00:00:00Z").toISOString().slice(0, 10) === v;
+      function parseTime24(text) {
+        const m = String(text || "").match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i) || String(text || "").match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+        if (!m) return null;
+        let hh = Number(m[1]), mm = Number(m[2] || 0);
+        const ap = (m[3] || "").toLowerCase();
+        if (ap === "pm" && hh < 12) hh += 12;
+        if (ap === "am" && hh === 12) hh = 0;
+        return `${pad2(hh)}:${pad2(mm)}`;
+      }
+      function toTime(v) {
+        const s = String(v || "").trim();
+        if (/[ap]\.?m/i.test(s)) return parseTime24(s.replace(/\./g, ""));
+        const m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+        return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? `${pad2(Number(m[1]))}:${m[2]}` : null;
+      }
+      function loadMsgs() {
+        try { const raw = localStorage.getItem(SCOUT_STORAGE_KEY); return raw ? JSON.parse(raw) : []; } catch { return []; }
+      }
+      function saveMsgs(arr) {
+        try { localStorage.setItem(SCOUT_STORAGE_KEY, JSON.stringify(arr.slice(-50))); } catch {}
+      }
+
+      let sbUser = null;
+      let sbName = "";
+      let isSignUp = false;
+      let scoutBusy = false;
+      let messages = loadMsgs();
+
+      const aiReady = () => Boolean(sbUser && sb && SCOUT_FUNCTION_URL);
+
+      // Build context directly from Student Productive v2's live state
+      function buildContext() {
+        const now = new Date();
+        const st = (typeof state !== "undefined" && state) ? state : {};
+        const exams = Array.isArray(st.exams) ? st.exams : [];
+        const tasks = Array.isArray(st.tasks) ? st.tasks : [];
+        const timetable = Array.isArray(st.timetable) ? st.timetable : [];
+        const grades = Array.isArray(st.grades) ? st.grades : [];
+        const notes = Array.isArray(st.notes) ? st.notes : [];
+        const focusLogs = Array.isArray(st.focusLogs) ? st.focusLogs : [];
+
+        let totalObt = 0, totalMax = 0;
+        const bySubj = {};
+        grades.forEach((g) => {
+          const obt = Number(g.obtained) || 0;
+          const tot = Math.max(1, Number(g.total) || 100);
+          totalObt += obt;
+          totalMax += tot;
+          const k = g.subject || "General";
+          (bySubj[k] = bySubj[k] || []).push((obt / tot) * 100);
+        });
+        const avg = totalMax > 0 ? Number(((totalObt / totalMax) * 100).toFixed(1)) : null;
+        const gpa = avg === null ? null : (avg >= 93 ? 4 : avg >= 90 ? 3.7 : avg >= 87 ? 3.3 : avg >= 83 ? 3 : avg >= 80 ? 2.7 : avg >= 77 ? 2.3 : avg >= 73 ? 2 : avg >= 70 ? 1.7 : avg >= 60 ? 1 : 0);
+        const subject_averages = Object.fromEntries(
+          Object.entries(bySubj).map(([k, v]) => [k, Number((v.reduce((a, b) => a + b, 0) / v.length).toFixed(1))])
+        );
+
+        const subjectNames = [...new Set([
+          ...tasks.map((t) => t.subject),
+          ...exams.map((e) => e.subject),
+          ...timetable.map((c) => c.subject),
+          ...grades.map((g) => g.subject),
+          ...notes.map((n) => n.subject)
+        ].filter(Boolean))];
+
+        return {
+          student_name: sbName || (st.user?.name || "Student"),
+          now: {
+            date: localTodayISO(),
+            time: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
+            weekday: DAYS[now.getDay()],
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+          },
+          load_errors: [],
+          totals: { exams: exams.length, tasks: tasks.length, notes: notes.length, grades: grades.length },
+          subjects: subjectNames.slice(0, 40).map((name) => ({ name })),
+          upcoming_exams: exams.filter((e) => daysUntil(e.date) >= 0).slice(0, 40).map((e) => ({
+            title: e.examName ? `${e.examName} - ${e.subject}` : e.subject,
+            subject: e.subject,
+            date: e.date,
+            time: hm(e.time),
+            topics: e.syllabusText || undefined,
+            days_left: daysUntil(e.date)
+          })),
+          past_exams: exams.filter((e) => daysUntil(e.date) < 0).slice(-10).map((e) => ({
+            title: e.examName ? `${e.examName} - ${e.subject}` : e.subject,
+            subject: e.subject,
+            date: e.date,
+            time: hm(e.time),
+            days_left: daysUntil(e.date)
+          })),
+          pending_tasks: tasks.filter((t) => !t.completed).slice(0, 60).map((t) => ({
+            title: t.title,
+            subject: t.subject,
+            type: t.type,
+            due_date: t.date,
+            done: false,
+            progress: Math.min(100, Math.round(((t.studiedMins || 0) / Math.max(1, t.durationMins || 60)) * 100))
+          })),
+          completed_tasks: tasks.filter((t) => t.completed).slice(0, 10).map((t) => ({
+            title: t.title,
+            subject: t.subject,
+            type: t.type,
+            due_date: t.date,
+            done: true,
+            progress: 100
+          })),
+          timetable: timetable.slice(0, 80).map((c) => ({
+            subject: c.subject,
+            day: c.day,
+            start: hm(c.start),
+            end: hm(c.end) || undefined,
+            week: "Both",
+            room: c.topic || undefined
+          })),
+          grades: grades.slice(-60).map((g) => ({
+            title: `${g.examName} - ${g.subject}`,
+            subject: g.subject,
+            score: g.obtained,
+            max: g.total,
+            weight: 100
+          })),
+          grade_summary: { weighted_average: avg, gpa, subject_averages },
+          notes: notes.slice(0, 30).map((n) => ({
+            title: n.title,
+            subject: n.subject,
+            content: clip(n.body, 500)
+          })),
+          recent_focus: focusLogs.slice(0, 10).map((f) => ({
+            subject: f.subject,
+            minutes: f.mins,
+            date: String(f.date || "")
+          })),
+          quiz_streak: 0
+        };
+      }
+
+      // Execute tool calls returned by index.ts directly on Student Productive v2's state
+      const bad = (error) => ({ ok: false, error });
+      const duplicate = () => ({ ok: false, already_exists: true });
+
+      function refreshAppViews() {
+        try {
+          if (typeof saveState === "function") saveState();
+          if (typeof renderToday === "function") renderToday();
+          if (typeof renderTasks === "function") renderTasks();
+          if (typeof renderTimetable === "function") renderTimetable();
+          if (typeof renderExams === "function") renderExams();
+          if (typeof renderGrades === "function") renderGrades();
+          if (typeof renderNotes === "function") renderNotes();
+          if (typeof renderTimerTaskDropdown === "function") renderTimerTaskDropdown();
+        } catch (_) {}
+      }
+
+      const TOOLS = {
+        async add_exam(a) {
+          const title = clip(a.title, 100);
+          const date = clip(a.date, 10);
+          const time = a.time ? toTime(a.time) : "09:00";
+          const subject = clip(a.subject, 60) || title;
+          if (!title) return bad("The exam needs a title.");
+          if (!isDate(date)) return bad("date must be a real date as YYYY-MM-DD.");
+          if (!time) return bad("time must be HH:MM in 24-hour form.");
+          if (state.exams.some((e) => same(e.examName, title) && same(e.subject, subject) && e.date === date)) return duplicate();
+          state.exams.push({ id: sUid(), examName: title, subject, date, time, syllabusText: "", syllabusImg: "" });
+          return { ok: true, receipt: `exam: ${title} (${subject}), ${date} at ${time}`, subject_linked: true };
+        },
+        async add_task(a) {
+          const title = clip(a.title, 180);
+          const subject = clip(a.subject, 60) || "General";
+          const due = clip(a.due_date, 10) || localTodayISO();
+          if (!title) return bad("The task needs a title.");
+          if (!isDate(due)) return bad("due_date must be a real date as YYYY-MM-DD.");
+          if (state.tasks.some((t) => !t.completed && same(t.title, title) && t.date === due)) return duplicate();
+          const type = /\bhomework|hw\b/i.test(title) ? "Homework" : /\brevis|study|read\b/i.test(title) ? "Selfstudy" : "Other";
+          state.tasks.unshift({ id: sUid(), title, subject, type, date: due, start: "06:00", end: "07:00", durationMins: 60, studiedMins: 0, completed: false });
+          return { ok: true, receipt: `task: ${title} (${subject}), due ${due}`, subject_linked: true };
+        },
+        async add_class(a) {
+          const day = DAYS.find((d) => same(d, a.day) || same(d.slice(0, 3), a.day));
+          const start = toTime(a.start_time);
+          const subject = clip(a.subject, 60);
+          if (!subject) return bad("The class needs a subject.");
+          if (!day) return bad("day must be a weekday name.");
+          if (!start) return bad("start_time must be HH:MM in 24-hour form.");
+          const h = Number(start.slice(0, 2));
+          const end = a.end_time ? toTime(a.end_time) : (h < 23 ? `${pad2(h + 1)}${start.slice(2)}` : "23:59");
+          if (!end || end <= start) return bad("end_time must be later than start_time.");
+          if (state.timetable.some((c) => c.day === day && hm(c.start) === start && same(c.subject, subject))) return duplicate();
+          state.timetable.push({ id: sUid(), day, subject, topic: "Class", task: subject, start, end });
+          return { ok: true, receipt: `timetable slot: ${subject}, ${day} ${start}–${end}` };
+        },
+        async add_note(a) {
+          const title = clip(a.title, 120);
+          const body = clip(a.content, 4000);
+          if (!title || !body) return bad("A note needs a title and content.");
+          if (state.notes.some((n) => same(n.title, title) && same(n.body, body))) return duplicate();
+          state.notes.unshift({ id: sUid(), title, subject: "General", body, date: new Date().toLocaleDateString() });
+          return { ok: true, receipt: `note: ${title}` };
+        },
+        async add_subject(a) {
+          const name = clip(a.name, 60);
+          if (!name) return bad("The subject needs a name.");
+          return { ok: true, receipt: `subject noted: ${name}` };
+        },
+        async list_upcoming(a) {
+          const limit = Number(a.days) > 0 ? Number(a.days) : Infinity;
+          const ctx = buildContext();
+          return {
+            ok: true,
+            exams: ctx.upcoming_exams.filter((e) => e.days_left <= limit),
+            tasks: ctx.pending_tasks.filter((t) => !t.due_date || daysUntil(t.due_date) <= limit)
+          };
+        },
+        async get_schedule(a) {
+          const day = DAYS.find((d) => same(d, a.day));
+          const ctx = buildContext();
+          return { ok: true, classes: ctx.timetable.filter((c) => !day || c.day === day) };
+        },
+        async get_grades(a) {
+          const ctx = buildContext();
+          const sub = clip(a.subject, 60);
+          return {
+            ok: true,
+            scores: ctx.grades.filter((g) => !sub || same(g.subject, sub)),
+            summary: ctx.grade_summary
+          };
+        }
+      };
+
+      async function runTools(calls, receipts) {
+        const results = new Array(calls.length);
+        let added = false;
+        for (let i = 0; i < calls.length; i++) {
+          const { id, name, args } = calls[i];
+          let result;
+          try {
+            result = Object.hasOwn(TOOLS, name) ? await TOOLS[name](args || {}) : bad("Unknown action.");
+          } catch (err) {
+            result = bad(err.message);
+            receipts.push(`✗ Not saved (${name.replace("add_", "")}): ${err.message}`);
+          }
+          if (result.receipt) {
+            receipts.push(`✓ Saved ${result.receipt}`);
+            added = true;
+          }
+          results[i] = { id, name, result };
+        }
+        if (added) {
+          refreshAppViews();
+          if (typeof confettiFire === "function") confettiFire();
+        }
+        return results;
+      }
+
+      async function callEdgeFunction(payload) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) throw new Error("Your Supabase session ended. Please sign in again.");
+        const stop = new AbortController();
+        const timer = setTimeout(() => stop.abort(), 20000);
+        let res, out;
+        try {
+          res = await fetch(SCOUT_FUNCTION_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${session.access_token}`
+            },
+            body: JSON.stringify(payload),
+            signal: stop.signal
+          });
+          out = await res.json().catch(() => ({}));
+        } catch (err) {
+          throw new Error(
+            err && err.name === "AbortError"
+              ? "Scout timed out (over 20s). Please try a shorter prompt or try again."
+              : "Could not reach the Scout server. Check your internet, ALLOWED_ORIGIN secret, and that scout-chat is deployed."
+          );
+        } finally {
+          clearTimeout(timer);
+        }
+        if (!res.ok) {
+          if (res.status === 404 && !out.error) throw new Error("The scout-chat Edge Function isn't deployed yet (404).");
+          throw new Error(out.error || out.message || `Scout server error (${res.status}).`);
+        }
+        return out;
+      }
+
+      async function askAI() {
+        const history = messages.slice(-14).map((m) => ({
+          role: m.role === "user" ? "user" : "assistant",
+          content: clip(m.content, 4000)
+        }));
+        const turns = [];
+        const receipts = [];
+        const finish = (text) => {
+          const body = String(text || "").replace(/^\s*[✓✔✅✗].*$/gm, "").replace(/\*\*/g, "").replace(/\n{3,}/g, "\n\n").trim();
+          return [body || (receipts.length ? "Here's the result:" : "Sorry, I didn't get an answer. Please try again."), ...receipts].join("\n");
+        };
+        for (let round = 0; round < 4; round++) {
+          let out;
+          try {
+            out = await callEdgeFunction({ messages: history, context: buildContext(), turns });
+          } catch (err) {
+            if (receipts.length) return finish("Connection dropped before I finished replying. Here is what was saved:");
+            throw err;
+          }
+          if (!out.tool_calls?.length) return finish(out.reply);
+          turns.push({ assistant: out.assistant, results: await runTools(out.tool_calls, receipts) });
+        }
+        return finish("That's as far as I got. Check the lines below and ask me for anything missing.");
+      }
+
+      function previewReply(raw) {
+        if (/\b(who|whom)\b.*\b(develop|made|make|creat|built|build|own|author|program|code)/i.test(raw) || /who is your (developer|creator|maker|owner)/i.test(raw)) {
+          return "Developed by Ankit Pudasaini- Developer of Student Productivity";
+        }
+        const low = raw.toLowerCase();
+        if (/\b(what can you do|help|feature|guide)\b/.test(low)) {
+          return "Once you sign in with your Supabase account inside this chat, I connect live to Gemini AI and can:\n• Check your upcoming exams, tasks, timetable, and grades\n• Add new tasks, exams, timetable slots, and notes straight to this app\n• Build revision plans and give study tips";
+        }
+        if (/\b(tip|study|memorize|focus|pomodoro)\b/.test(low)) {
+          return "Try Active Recall: close your notes, write down 3 key ideas from memory, then check what you missed. Pair it with a 25-minute Focus Timer session!";
+        }
+        if (/\b(exam|task|due|upcoming)\b/.test(low)) {
+          const ctx = buildContext();
+          const exCount = ctx.upcoming_exams.length;
+          const tkCount = ctx.pending_tasks.length;
+          return `You currently have ${exCount} upcoming exam paper(s) and ${tkCount} pending task(s). Sign in above to chat with live Gemini AI about them!`;
+        }
+        return "You're in preview mode. Tap \"Sign In\" at the top of this chat with your Supabase account to turn on live Gemini AI replies.";
+      }
+
+      // UI Sync & Rendering (syncs BOTH floating drawer AND dedicated Scout Coach page)
+      function syncSiteUserFromScout(user, displayName) {
+        if (typeof state === "undefined" || typeof renderAuthHeader !== "function") return;
+        if (user) {
+          state.user = { name: displayName || (user.email || "Student").split("@")[0], email: user.email || "" };
+        } else {
+          state.user = null;
+        }
+        if (typeof saveState === "function") saveState();
+        renderAuthHeader();
+      }
+
+      function syncUI() {
+        const live = aiReady();
+        const statusLabel = live ? `AI · Live${sbName ? " (" + sbName + ")" : ""}` : "Preview mode · Sign in for AI";
+        $("scout-fab-dot").className = `w-2 h-2 rounded-full ${live ? "bg-emerald-300 shadow-[0_0_8px_#6ee7b7]" : "bg-amber-300"}`;
+        $("scout-status-dot").className = `w-1.5 h-1.5 rounded-full ${live ? "bg-emerald-400" : "bg-amber-400"}`;
+        $("scout-status-text").textContent = statusLabel;
+        $("scout-auth-btn").textContent = live ? "Account" : "Sign In";
+        $("scout-signed-view").classList.toggle("hidden", !live);
+        $("scout-auth-form").classList.toggle("hidden", live);
+        if (live) {
+          $("scout-user-name").textContent = sbName || "Signed in";
+          $("scout-user-email").textContent = sbUser.email || "";
+        }
+        $("scout-send-btn").disabled = scoutBusy;
+        $("scout-clear-btn").disabled = scoutBusy;
+
+        const pStatus = $("scout-page-status");
+        if (pStatus) {
+          pStatus.textContent = statusLabel;
+          pStatus.className = live
+            ? "px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+            : "px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300";
+        }
+        const pAuth = $("scout-page-auth-btn");
+        if (pAuth) pAuth.classList.toggle("hidden", live);
+        if ($("scout-page-send-btn")) $("scout-page-send-btn").disabled = scoutBusy;
+        if ($("scout-page-clear-btn")) $("scout-page-clear-btn").disabled = scoutBusy;
+      }
+
+      function populateFeed(feed) {
+        if (!feed) return;
+        feed.textContent = "";
+        if (!messages.length) {
+          const b = document.createElement("div");
+          b.className = "self-start max-w-[88%] px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-slate-200/80 dark:bg-slate-800/90 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap";
+          b.textContent = aiReady()
+            ? `Hi ${sbName || "friend"}! I'm Scout Coach, connected live to Gemini AI via Supabase. Ask about your exams, tasks, timetable, or grades, or tell me to add something.`
+            : "Hi! I'm Scout Coach. Sign in to the site or inside this chat with your Supabase account to enable live Gemini AI responses, or try the quick buttons below.";
+          feed.appendChild(b);
+          return;
+        }
+        messages.forEach((m) => {
+          const b = document.createElement("div");
+          const isUser = m.role === "user";
+          b.className = isUser
+            ? "self-end ml-auto max-w-[86%] px-3.5 py-2.5 rounded-2xl rounded-br-md grad-btn text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words shadow-sm"
+            : "self-start max-w-[88%] px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-slate-200/80 dark:bg-slate-800/90 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words";
+          b.textContent = m.content;
+          feed.appendChild(b);
+        });
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function renderFeed() {
+        populateFeed($("scout-feed"));
+        populateFeed($("scout-page-feed"));
+      }
+
+      function setOpen(open) {
+        $("scout-drawer").classList.toggle("is-open", open);
+        $("scout-drawer").setAttribute("aria-hidden", String(!open));
+        $("scout-fab").setAttribute("aria-expanded", String(open));
+        if (open) {
+          renderFeed();
+          setTimeout(() => $("scout-input").focus(), 100);
+        }
+      }
+
+      async function sendMessage(text) {
+        const clean = String(text || "").trim();
+        if (!clean || scoutBusy) return;
+        scoutBusy = true;
+        syncUI();
+
+        messages.push({ role: "user", content: clean });
+        saveMsgs(messages);
+        renderFeed();
+
+        const makeTyping = () => {
+          const d = document.createElement("div");
+          d.className = "self-start px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-slate-200/80 dark:bg-slate-800/90";
+          d.innerHTML = '<div class="scout-typing flex items-center gap-1.5"><span></span><span></span><span></span></div>';
+          return d;
+        };
+        const t1 = makeTyping();
+        const t2 = makeTyping();
+        $("scout-feed").appendChild(t1);
+        $("scout-feed").scrollTop = $("scout-feed").scrollHeight;
+        const pFeed = $("scout-page-feed");
+        if (pFeed) { pFeed.appendChild(t2); pFeed.scrollTop = pFeed.scrollHeight; }
+
+        try {
+          let reply;
+          if (aiReady()) {
+            try {
+              reply = await askAI();
+            } catch (err) {
+              reply = `⚠ ${err.message}`;
+            }
+          } else {
+            await new Promise((r) => setTimeout(r, 260));
+            reply = previewReply(clean);
+          }
+          messages.push({ role: "bot", content: reply });
+          saveMsgs(messages);
+          renderFeed();
+        } finally {
+          t1.remove(); t2.remove();
+          scoutBusy = false;
+          syncUI();
+        }
+      }
+
+      // Wire events
+      $("scout-fab").addEventListener("click", () => setOpen(!$("scout-drawer").classList.contains("is-open")));
+
+      $("scout-close-btn").addEventListener("click", () => setOpen(false));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && $("scout-drawer").classList.contains("is-open")) setOpen(false);
+      });
+
+      $("scout-auth-btn").addEventListener("click", () => $("scout-auth-panel").classList.toggle("hidden"));
+      $("scout-auth-switch").addEventListener("click", () => {
+        isSignUp = !isSignUp;
+        $("scout-auth-name").classList.toggle("hidden", !isSignUp);
+        $("scout-auth-submit").textContent = isSignUp ? "Create Account" : "Sign In";
+        $("scout-auth-switch").textContent = isSignUp ? "Have an account? Sign in" : "Need an account? Sign up";
+        $("scout-auth-msg").textContent = "";
+      });
+
+      $("scout-auth-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!sb) { $("scout-auth-msg").textContent = "Supabase client failed to load."; return; }
+        const email = $("scout-auth-email").value.trim();
+        const password = $("scout-auth-pass").value;
+        const username = $("scout-auth-name").value.trim();
+        $("scout-auth-msg").textContent = "Connecting…";
+        if (isSignUp) {
+          const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username } } });
+          if (error) { $("scout-auth-msg").textContent = error.message; return; }
+          if (data?.session && data?.user) {
+            sbUser = data.user;
+            sbName = (username || email.split("@")[0]).slice(0, 32);
+            syncSiteUserFromScout(sbUser, sbName);
+            $("scout-auth-msg").textContent = "";
+            $("scout-auth-panel").classList.add("hidden");
+            syncUI();
+            renderFeed();
+          } else {
+            $("scout-auth-msg").textContent = "Check your email to confirm, then sign in.";
+          }
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) { $("scout-auth-msg").textContent = error.message; return; }
+          sbUser = data.user;
+          sbName = (data.user.user_metadata?.username || email.split("@")[0]).slice(0, 32);
+          syncSiteUserFromScout(sbUser, sbName);
+          $("scout-auth-msg").textContent = "";
+          $("scout-auth-panel").classList.add("hidden");
+          syncUI();
+          renderFeed();
+        }
+      });
+
+      $("scout-signout-btn").addEventListener("click", async () => {
+        if (sb) { try { await sb.auth.signOut(); } catch (_) {} }
+        sbUser = null;
+        sbName = "";
+        syncSiteUserFromScout(null, "");
+        $("scout-auth-panel").classList.add("hidden");
+        syncUI();
+        renderFeed();
+      });
+
+      $("scout-clear-btn").addEventListener("click", () => {
+        if (scoutBusy) return;
+        messages = [];
+        saveMsgs(messages);
+        renderFeed();
+      });
+
+      $("scout-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = $("scout-input").value;
+        $("scout-input").value = "";
+        $("scout-input").style.height = "auto";
+        sendMessage(val);
+      });
+      $("scout-input").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          $("scout-form").requestSubmit();
+        }
+      });
+      $("scout-input").addEventListener("input", () => {
+        const el = $("scout-input");
+        el.style.height = "auto";
+        el.style.height = Math.min(el.scrollHeight, 112) + "px";
+      });
+
+      document.querySelectorAll("[data-scout-prompt]").forEach((btn) => {
+        btn.addEventListener("click", () => sendMessage(btn.getAttribute("data-scout-prompt")));
+      });
+
+      // Wire dedicated Scout Coach page controls
+      const pClear = $("scout-page-clear-btn");
+      if (pClear) pClear.addEventListener("click", () => {
+        if (scoutBusy) return;
+        messages = [];
+        saveMsgs(messages);
+        renderFeed();
+      });
+      const pForm = $("scout-page-form");
+      if (pForm) pForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const el = $("scout-page-input");
+        const val = el.value;
+        el.value = "";
+        el.style.height = "auto";
+        sendMessage(val);
+      });
+      const pInput = $("scout-page-input");
+      if (pInput) {
+        pInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            $("scout-page-form").requestSubmit();
+          }
+        });
+        pInput.addEventListener("input", () => {
+          pInput.style.height = "auto";
+          pInput.style.height = Math.min(pInput.scrollHeight, 128) + "px";
+        });
+      }
+
+      // Bidirectional Auth bridges for the main site Auth modal
+      window.__scoutRenderAll = () => { syncUI(); renderFeed(); };
+      window.__scoutAuthWithCredentials = async (mode, email, password, name) => {
+        if (!sb) return { error: "Supabase client unavailable." };
+        if (mode === "signup") {
+          const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username: name } } });
+          if (error) return { error: error.message };
+          if (data?.session && data?.user) {
+            sbUser = data.user;
+            sbName = (name || email.split("@")[0]).slice(0, 32);
+            syncUI();
+            renderFeed();
+            return { ok: true, name: sbName };
+          }
+          return { ok: true, needsConfirm: true };
+        }
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) return { error: error.message };
+        sbUser = data.user;
+        sbName = (data.user.user_metadata?.username || email.split("@")[0]).slice(0, 32);
+        syncUI();
+        renderFeed();
+        return { ok: true, name: sbName };
+      };
+      window.__scoutSignOutFromSite = async () => {
+        if (sb) { try { await sb.auth.signOut(); } catch (_) {} }
+        sbUser = null;
+        sbName = "";
+        syncUI();
+        renderFeed();
+      };
+
+      // Init & restore session across both site and Scout Coach
+      syncUI();
+      renderFeed();
+      if (sb) {
+        sb.auth.getSession()
+          .then(({ data }) => {
+            if (data?.session?.user) {
+              sbUser = data.session.user;
+              sbName = (sbUser.user_metadata?.username || (sbUser.email || "Student").split("@")[0]).slice(0, 32);
+              syncSiteUserFromScout(sbUser, sbName);
+              syncUI();
+              renderFeed();
+            }
+          })
+          .catch(() => {});
+      }
+    })();
   </script>
 </body>
 </html>
