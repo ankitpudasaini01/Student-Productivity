@@ -1478,6 +1478,9 @@
       if (state.expHistory.length > 60) state.expHistory.pop();
       const newStage = getCityStage(state.exp).index;
       saveState();
+      if (window.__dbSync && typeof window.__dbSync.syncExp === 'function') {
+        window.__dbSync.syncExp(state.exp, amount, source);
+      }
       if (newStage > prevStage) {
         confettiFire();
         showToast(`City Upgraded! Unlocked: ${CITY_MILESTONES[newStage].name}`, 'success');
@@ -3783,8 +3786,47 @@
         return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ""));
       }
 
+      let profileChannel = null;
+      function stopProfileRealtime() {
+        if (profileChannel && sb) {
+          try { sb.removeChannel(profileChannel); } catch {}
+          profileChannel = null;
+        }
+      }
+      function startProfileRealtime(userId) {
+        stopProfileRealtime();
+        if (!sb || !userId || !sb.channel) return;
+        profileChannel = sb
+          .channel(`profiles_live_${userId}`)
+          .on(
+            "postgres_changes",
+            { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${userId}` },
+            (payload) => {
+              const row = payload?.new;
+              if (!row) return;
+              const nextExp = Number(row.exp);
+              if (!isNaN(nextExp) && nextExp !== state.exp) {
+                state.exp = nextExp;
+                saveState();
+                updateHeaderEXP();
+                if (typeof syncAllCities === "function") syncAllCities();
+                if (typeof renderCityPanel === "function") renderCityPanel();
+                if (typeof renderToday === "function") renderToday();
+                if (typeof showToast === "function") showToast(`Live EXP updated: ${nextExp} EXP ✨`, "success");
+              }
+            }
+          )
+          .subscribe();
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && window.__dbSync?.refreshProfileExp) {
+          window.__dbSync.refreshProfileExp();
+        }
+      });
+
       async function hydrateUserFromCloud(user, displayUsername) {
         if (!user) {
+          stopProfileRealtime();
           window.__currentUserId = "guest";
           messages = loadMsgs("guest");
           if (typeof window.__reloadUserState === "function") window.__reloadUserState("guest", null);
@@ -3811,7 +3853,7 @@
           ]);
 
           if (profRes.data) {
-            state.exp = Number(profRes.data.exp) || state.exp || 0;
+            if (profRes.data.exp !== null && profRes.data.exp !== undefined && !isNaN(Number(profRes.data.exp))) state.exp = Number(profRes.data.exp);
             if (profRes.data.theme) state.theme = profRes.data.theme;
             if (profRes.data.username) sbName = profRes.data.username;
           }
@@ -3887,8 +3929,10 @@
           if (typeof renderFocusLogs === "function") renderFocusLogs();
           if (typeof renderTimerTaskDropdown === "function") renderTimerTaskDropdown();
           if (typeof syncAllCities === "function") syncAllCities();
+          if (typeof renderCityPanel === "function") renderCityPanel();
           syncUI();
           renderFeed();
+          startProfileRealtime(user.id);
         } catch (err) {
           console.error("Cloud hydrate error:", err);
         }
@@ -3977,6 +4021,37 @@
             subject: artifact.subject || "General", payload: artifact.data || {}
           });
           if (error) console.error("studio_artifacts insert:", error);
+        },
+        async syncExp(totalExp, delta, reason) {
+          if (!sb || !sbUser) return;
+          await sb.from("profiles").update({ exp: Math.max(0, Number(totalExp) || 0) }).eq("id", sbUser.id);
+          if (delta > 0) {
+            await sb.from("exp_logs").insert({
+              user_id: sbUser.id,
+              username: sbName || dispName(sbUser.email),
+              reason: String(reason || "Study Activity").slice(0, 180),
+              amount: Math.min(1000, Math.round(delta)),
+              source: "app"
+            });
+          }
+        },
+        async refreshProfileExp() {
+          if (!sb || !sbUser) return;
+          const { data } = await sb.from("profiles").select("exp,theme").eq("id", sbUser.id).maybeSingle();
+          if (data && data.exp !== null && data.exp !== undefined) {
+            const dbExp = Number(data.exp);
+            if (!isNaN(dbExp) && dbExp !== state.exp) {
+              state.exp = dbExp;
+              if (data.theme) state.theme = data.theme;
+              saveState();
+              applyTheme();
+              updateHeaderEXP();
+              if (typeof syncAllCities === "function") syncAllCities();
+              if (typeof renderCityPanel === "function") renderCityPanel();
+              if (typeof renderToday === "function") renderToday();
+              if (typeof showToast === "function") showToast(`EXP synced from database: ${dbExp} EXP ✨`, "success");
+            }
+          }
         },
         async clearChat() {
           if (!sb || !sbUser) return;
