@@ -198,9 +198,9 @@
     }
     .fc-card.is-flipped { transform: rotateY(180deg); }
     .fc-card.slide-out-left { animation: fcSlideOutLeft 0.26s cubic-bezier(0.4, 0, 1, 1) forwards; }
-    .fc-card.slide-in-right { animation: fcSlideInRight 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .fc-card.slide-in-right { animation: fcSlideInRight 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
     .fc-card.slide-out-right { animation: fcSlideOutRight 0.26s cubic-bezier(0.4, 0, 1, 1) forwards; }
-    .fc-card.slide-in-left { animation: fcSlideInLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .fc-card.slide-in-left { animation: fcSlideInLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
     @keyframes fcSlideOutLeft { to { opacity: 0; transform: translateX(-90px) rotate(-4deg) scale(0.95); } }
     @keyframes fcSlideInRight { from { opacity: 0; transform: translateX(90px) rotate(4deg) scale(0.95); } to { opacity: 1; transform: translateX(0) rotate(0) scale(1); } }
@@ -396,8 +396,9 @@
           <input id="auth-name" type="text" placeholder="e.g., Aarav Sharma" class="w-full px-4 py-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-300/70 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" />
         </div>
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Email</label>
-          <input id="auth-email" type="email" required placeholder="you@student.edu" class="w-full px-4 py-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-300/70 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" />
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Username (or Email)</label>
+          <input id="auth-email" type="text" required placeholder="e.g., aarav123 or you@student.edu" autocomplete="username" class="w-full px-4 py-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-300/70 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" />
+          <p class="text-[11px] mt-1 text-slate-500 dark:text-slate-400">New here? Switch to <strong>Create Account</strong> first to register your username &amp; password.</p>
         </div>
         <div>
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Password</label>
@@ -1224,7 +1225,11 @@
   <!-- ===================================================================== -->
   <script>
     // ---------- PERSISTENT STATE ----------
-    const STORAGE_KEY = 'student_productive_v2_data';
+    const STORAGE_KEY_BASE = 'student_productive_v3_data';
+    function getScopedStateKey() {
+      const uid = window.__currentUserId || 'guest';
+      return `${STORAGE_KEY_BASE}_${uid}`;
+    }
     const DEFAULT_STATE = {
       user: null, // { name, email }
       theme: 'dark',
@@ -1254,9 +1259,9 @@
     let authMode = 'signin';
     let pendingExamImgBase64 = '';
 
-    function loadState() {
+    function loadState(overrideKey) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(overrideKey || getScopedStateKey());
         if (!raw) return structuredClone(DEFAULT_STATE);
         return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
       } catch {
@@ -1266,12 +1271,30 @@
 
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(getScopedStateKey(), JSON.stringify(state));
       } catch (e) {
         showToast('Storage almost full (large image?). Try removing old images.', 'warn');
       }
       updateHeaderEXP();
     }
+
+    window.__reloadUserState = (userId, userObj) => {
+      window.__currentUserId = userId || 'guest';
+      state = loadState(getScopedStateKey());
+      state.user = userObj || null;
+      applyTheme();
+      updateHeaderEXP();
+      renderAuthHeader();
+      if (typeof renderToday === 'function') renderToday();
+      if (typeof renderTasks === 'function') renderTasks();
+      if (typeof renderTimetable === 'function') renderTimetable();
+      if (typeof renderExams === 'function') renderExams();
+      if (typeof renderGrades === 'function') renderGrades();
+      if (typeof renderNotes === 'function') renderNotes();
+      if (typeof renderFocusLogs === 'function') renderFocusLogs();
+      if (typeof renderTimerTaskDropdown === 'function') renderTimerTaskDropdown();
+      if (typeof syncAllCities === 'function') syncAllCities();
+    };
 
     function uid() {
       return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -1358,12 +1381,26 @@
         : 'flex-1 py-2 text-sm font-semibold rounded-lg transition text-slate-500 dark:text-slate-400';
     }
 
+    function normalizeAuthEmail(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      if (s.includes('@')) return s.toLowerCase();
+      const clean = s.toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      return clean ? `${clean}@studentproductive.app` : '';
+    }
+    function extractDisplayUsername(raw) {
+      const s = String(raw || '').trim();
+      return s.includes('@') ? s.split('@')[0] : s;
+    }
+
     async function handleAuthSubmit(e) {
       e.preventDefault();
-      const email = document.getElementById('auth-email').value.trim();
+      const rawId = document.getElementById('auth-email').value.trim();
+      const email = normalizeAuthEmail(rawId);
       const password = document.getElementById('auth-password').value;
       const nameInput = document.getElementById('auth-name').value.trim();
-      const fallbackName = authMode === 'signup' && nameInput ? nameInput : email.split('@')[0];
+      const fallbackName = (authMode === 'signup' && nameInput ? nameInput : extractDisplayUsername(rawId)).slice(0, 32);
+      if (!email) { showToast('Enter a valid username or email.', 'warn'); return; }
       const submitBtn = document.getElementById('auth-submit-btn');
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Connecting...'; }
       try {
@@ -1695,8 +1732,10 @@
       const start = document.getElementById('task-start').value;
       const end = document.getElementById('task-end').value;
       const durationMins = diffMinutes(start, end);
-      state.tasks.unshift({ id: uid(), title, subject, type, date, start, end, durationMins, studiedMins: 0, completed: false });
+      const taskObj = { id: uid(), title, subject, type, date, start, end, durationMins, studiedMins: 0, completed: false };
+      state.tasks.unshift(taskObj);
       saveState();
+      if (window.__dbSync) window.__dbSync.addTask(taskObj);
       e.target.reset();
       document.getElementById('task-date').value = todayISO();
       document.getElementById('task-start').value = '06:00';
@@ -1718,14 +1757,17 @@
         showToast('+25 EXP earned for completing task!', 'success');
       }
       saveState();
+      if (window.__dbSync) window.__dbSync.toggleTask(t);
       renderTasks();
       renderToday();
     }
 
     function deleteTask(id) {
       if (!requireAuth('delete tasks')) return;
+      const target = state.tasks.find(x => x.id === id);
       state.tasks = state.tasks.filter(x => x.id !== id);
       saveState();
+      if (target && window.__dbSync) window.__dbSync.deleteTask(target.cloudId || target.id);
       renderTasks();
       renderTimerTaskDropdown();
     }
@@ -1782,7 +1824,7 @@
     function addTimetableSlot(e) {
       e.preventDefault();
       if (!requireAuth('add a timetable slot')) return;
-      state.timetable.push({
+      const ttObj = {
         id: uid(),
         day: document.getElementById('tt-day').value,
         subject: document.getElementById('tt-subject').value.trim(),
@@ -1790,8 +1832,10 @@
         task: document.getElementById('tt-task').value.trim(),
         start: document.getElementById('tt-start').value,
         end: document.getElementById('tt-end').value
-      });
+      };
+      state.timetable.push(ttObj);
       saveState();
+      if (window.__dbSync) window.__dbSync.addTimetable(ttObj);
       e.target.reset();
       renderTimetable();
       showToast('Timetable task added!', 'success');
@@ -1799,8 +1843,10 @@
 
     function deleteTimetableSlot(id) {
       if (!requireAuth('remove a timetable slot')) return;
+      const target = state.timetable.find(x => x.id === id);
       state.timetable = state.timetable.filter(x => x.id !== id);
       saveState();
+      if (target && window.__dbSync) window.__dbSync.deleteTimetable(target.cloudId || target.id);
       renderTimetable();
     }
 
@@ -1896,7 +1942,7 @@
     function addExamPaper(e) {
       e.preventDefault();
       if (!requireAuth('add an exam paper')) return;
-      state.exams.push({
+      const examObj = {
         id: uid(),
         examName: document.getElementById('exam-name').value.trim(),
         subject: document.getElementById('exam-subject').value.trim(),
@@ -1904,8 +1950,10 @@
         time: document.getElementById('exam-time').value,
         syllabusText: document.getElementById('exam-syllabus-text').value.trim(),
         syllabusImg: pendingExamImgBase64
-      });
+      };
+      state.exams.push(examObj);
       saveState();
+      if (window.__dbSync) window.__dbSync.addExam(examObj);
       clearExamImageInput();
       document.getElementById('exam-subject').value = '';
       document.getElementById('exam-syllabus-text').value = '';
@@ -1959,14 +2007,16 @@
     function addGradeEntry(e) {
       e.preventDefault();
       if (!requireAuth('save marks')) return;
-      state.grades.push({
+      const gradeObj = {
         id: uid(),
         examName: document.getElementById('grade-exam-name').value.trim(),
         subject: document.getElementById('grade-subject').value.trim(),
         obtained: parseFloat(document.getElementById('grade-obtained').value),
         total: parseFloat(document.getElementById('grade-total').value)
-      });
+      };
+      state.grades.push(gradeObj);
       saveState();
+      if (window.__dbSync) window.__dbSync.addGrade(gradeObj);
       document.getElementById('grade-subject').value = '';
       document.getElementById('grade-obtained').value = '';
       renderGrades();
@@ -2093,23 +2143,27 @@
     function addNote(e) {
       e.preventDefault();
       if (!requireAuth('save a note')) return;
-      state.notes.unshift({
+      const noteObj = {
         id: uid(),
         title: document.getElementById('note-title').value.trim(),
         subject: document.getElementById('note-subject').value.trim(),
         body: document.getElementById('note-body').value.trim(),
         date: new Date().toLocaleDateString()
-      });
+      };
+      state.notes.unshift(noteObj);
       saveState();
       e.target.reset();
       renderNotes();
-      showToast('Note saved!', 'success');
+      if (window.__dbSync) window.__dbSync.addNote(noteObj);
+      showToast('Note saved to your account!', 'success');
     }
 
     function deleteNote(id) {
       if (!requireAuth('delete a note')) return;
+      const target = state.notes.find(x => x.id === id);
       state.notes = state.notes.filter(x => x.id !== id);
       saveState();
+      if (target && window.__dbSync) window.__dbSync.deleteNote(target.cloudId || target.id);
       renderNotes();
     }
 
@@ -3148,7 +3202,7 @@
           Sign in with your <strong>Supabase</strong> account to connect Scout Coach live to Gemini AI.
         </p>
         <input id="scout-auth-name" type="text" placeholder="Your name (for sign up)" class="hidden w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300/70 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        <input id="scout-auth-email" type="email" required placeholder="Email address" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300/70 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input id="scout-auth-email" type="text" required placeholder="Username (or email)" autocomplete="username" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300/70 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         <input id="scout-auth-pass" type="password" required placeholder="Password" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300/70 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         <div class="flex items-center justify-between gap-2 pt-0.5">
           <button type="submit" id="scout-auth-submit" class="px-4 py-1.5 rounded-xl grad-btn text-xs font-semibold">Sign In</button>
@@ -3228,11 +3282,37 @@
         const m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
         return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? `${pad2(Number(m[1]))}:${m[2]}` : null;
       }
-      function loadMsgs() {
-        try { const raw = localStorage.getItem(SCOUT_STORAGE_KEY); return raw ? JSON.parse(raw) : []; } catch { return []; }
+      function scoutMsgKey(userId) {
+        return `${SCOUT_STORAGE_KEY}_${userId || "guest"}`;
       }
-      function saveMsgs(arr) {
-        try { localStorage.setItem(SCOUT_STORAGE_KEY, JSON.stringify(arr.slice(-50))); } catch {}
+      function loadMsgs(userId) {
+        try { const raw = localStorage.getItem(scoutMsgKey(userId)); return raw ? JSON.parse(raw) : []; } catch { return []; }
+      }
+      function saveMsgs(arr, userId) {
+        try { localStorage.setItem(scoutMsgKey(userId !== undefined ? userId : sbUser?.id), JSON.stringify(arr.slice(-60))); } catch {}
+      }
+      function normEmail(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return "";
+        if (s.includes("@")) return s.toLowerCase();
+        const clean = s.toLowerCase().replace(/[^a-z0-9._-]/g, "");
+        return clean ? `${clean}@studentproductive.app` : "";
+      }
+      function dispName(raw, fallback = "student") {
+        const s = String(raw || "").trim();
+        if (!s) return fallback;
+        return (s.includes("@") ? s.split("@")[0] : s).slice(0, 32);
+      }
+      async function pushChatToCloud(role, content) {
+        if (!sb || !sbUser) return;
+        try {
+          await sb.from("scout_chat_messages").insert({
+            user_id: sbUser.id,
+            username: sbName || dispName(sbUser.email),
+            role,
+            content: String(content || "").slice(0, 19000)
+          });
+        } catch (e) { console.warn("chat save skipped:", e); }
       }
 
       let sbUser = null;
@@ -3638,7 +3718,8 @@
         syncUI();
 
         messages.push({ role: "user", content: clean });
-        saveMsgs(messages);
+        saveMsgs(messages, sbUser?.id);
+        if (window.__dbSync) window.__dbSync.pushChat("user", clean);
         renderFeed();
 
         const makeTyping = () => {
@@ -3667,7 +3748,8 @@
             reply = previewReply(clean);
           }
           messages.push({ role: "bot", content: reply });
-          saveMsgs(messages);
+          saveMsgs(messages, sbUser?.id);
+          if (window.__dbSync) window.__dbSync.pushChat("assistant", reply);
           renderFeed();
         } finally {
           t1.remove(); t2.remove();
@@ -3693,33 +3775,249 @@
         $("scout-auth-msg").textContent = "";
       });
 
+
+      // ======================================================================
+      // REAL SUPABASE CLOUD SYNC — INDIVIDUAL DATA PER ACCOUNT (user_id + username)
+      // ======================================================================
+      function isUuid(v) {
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ""));
+      }
+
+      async function hydrateUserFromCloud(user, displayUsername) {
+        if (!user) {
+          window.__currentUserId = "guest";
+          messages = loadMsgs("guest");
+          if (typeof window.__reloadUserState === "function") window.__reloadUserState("guest", null);
+          if (typeof window.__ultraReloadForUser === "function") window.__ultraReloadForUser("guest", []);
+          return;
+        }
+        window.__currentUserId = user.id;
+        messages = loadMsgs(user.id);
+        if (typeof window.__reloadUserState === "function") {
+          window.__reloadUserState(user.id, { name: displayUsername, email: user.email, id: user.id });
+        }
+        if (!sb) return;
+        try {
+          const [profRes, tasksRes, notesRes, examsRes, ttRes, gradesRes, focusRes, chatRes, artRes] = await Promise.all([
+            sb.from("profiles").select("username,full_name,exp,theme").eq("id", user.id).maybeSingle(),
+            sb.from("tasks").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
+            sb.from("notes").select("*").eq("user_id", user.id).order("updated_at", { ascending: false }),
+            sb.from("exams").select("*").eq("user_id", user.id).order("exam_date", { ascending: true }),
+            sb.from("timetable_classes").select("*").eq("user_id", user.id),
+            sb.from("grades").select("*").eq("user_id", user.id).order("recorded_date", { ascending: false }),
+            sb.from("focus_logs").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
+            sb.from("scout_chat_messages").select("id,role,content,created_at").eq("user_id", user.id).order("created_at", { ascending: true }).limit(80),
+            sb.from("studio_artifacts").select("id,artifact_type,title,subject,payload,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(35),
+          ]);
+
+          if (profRes.data) {
+            state.exp = Number(profRes.data.exp) || state.exp || 0;
+            if (profRes.data.theme) state.theme = profRes.data.theme;
+            if (profRes.data.username) sbName = profRes.data.username;
+          }
+          if (Array.isArray(tasksRes.data)) {
+            state.tasks = tasksRes.data.map(r => ({
+              id: r.id, cloudId: r.id, title: r.title, subject: r.subject || "General",
+              type: r.type || "Homework", date: r.due_date || localTodayISO(),
+              start: r.start_time ? hm(r.start_time) : "09:00",
+              end: r.end_time ? hm(r.end_time) : "10:00",
+              durationMins: r.duration_mins || 60, studiedMins: r.studied_mins || 0,
+              completed: !!r.completed, completedDate: r.completed_date || null
+            }));
+          }
+          if (Array.isArray(notesRes.data)) {
+            state.notes = notesRes.data.map(r => ({
+              id: r.id, cloudId: r.id, title: r.title, subject: r.subject || "General",
+              body: r.body || "", date: r.updated_at ? new Date(r.updated_at).toLocaleDateString() : ""
+            }));
+          }
+          if (Array.isArray(examsRes.data)) {
+            state.exams = examsRes.data.map(r => ({
+              id: r.id, cloudId: r.id, examName: r.exam_name, subject: r.subject,
+              date: r.exam_date, time: r.exam_time ? hm(r.exam_time) : "09:00",
+              syllabusText: r.syllabus_text || "", syllabusImg: r.syllabus_img || ""
+            }));
+          }
+          if (Array.isArray(ttRes.data)) {
+            state.timetable = ttRes.data.map(r => ({
+              id: r.id, cloudId: r.id, day: r.day_of_week, subject: r.subject,
+              topic: r.room || "", task: r.teacher || "",
+              start: hm(r.start_time), end: hm(r.end_time)
+            }));
+          }
+          if (Array.isArray(gradesRes.data)) {
+            state.grades = gradesRes.data.map(r => ({
+              id: r.id, cloudId: r.id, examName: r.assessment || r.term || "Exam",
+              subject: r.subject, obtained: Number(r.score) || 0, total: Number(r.max_score) || 100
+            }));
+          }
+          if (Array.isArray(focusRes.data)) {
+            state.focusLogs = focusRes.data.map(r => ({
+              id: r.id, cloudId: r.id, taskTitle: r.task_title || "Focus Session",
+              subject: r.subject || "General", mins: Number(r.mins) || 0,
+              exp: Number(r.exp_earned) || 0, isoDate: r.iso_date,
+              date: r.created_at ? new Date(r.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : ""
+            }));
+          }
+          if (Array.isArray(chatRes.data) && chatRes.data.length) {
+            messages = chatRes.data.map(m => ({ role: m.role === "assistant" ? "bot" : "user", content: m.content }));
+            saveMsgs(messages, user.id);
+          } else {
+            messages = loadMsgs(user.id);
+          }
+          if (Array.isArray(artRes.data) && typeof window.__ultraReloadForUser === "function") {
+            const mapped = artRes.data.map(a => ({
+              id: a.id, mode: a.artifact_type, title: a.title, subject: a.subject,
+              data: a.payload, date: a.created_at ? new Date(a.created_at).toLocaleDateString() : ""
+            }));
+            window.__ultraReloadForUser(user.id, mapped);
+          } else if (typeof window.__ultraReloadForUser === "function") {
+            window.__ultraReloadForUser(user.id, null);
+          }
+
+          saveState();
+          applyTheme();
+          updateHeaderEXP();
+          if (typeof renderToday === "function") renderToday();
+          if (typeof renderTasks === "function") renderTasks();
+          if (typeof renderTimetable === "function") renderTimetable();
+          if (typeof renderExams === "function") renderExams();
+          if (typeof renderGrades === "function") renderGrades();
+          if (typeof renderNotes === "function") renderNotes();
+          if (typeof renderFocusLogs === "function") renderFocusLogs();
+          if (typeof renderTimerTaskDropdown === "function") renderTimerTaskDropdown();
+          if (typeof syncAllCities === "function") syncAllCities();
+          syncUI();
+          renderFeed();
+        } catch (err) {
+          console.error("Cloud hydrate error:", err);
+        }
+      }
+
+      window.__dbSync = {
+        async addNote(n) {
+          if (!sb || !sbUser) return;
+          const { data, error } = await sb.from("notes").insert({
+            user_id: sbUser.id, username: sbName || dispName(sbUser.email),
+            title: n.title, subject: n.subject || "General", body: n.body || ""
+          }).select("id").single();
+          if (error) { console.error("notes insert:", error); if (typeof showToast === "function") showToast("Cloud note sync failed: " + error.message, "warn"); return; }
+          if (data?.id) { n.cloudId = data.id; saveState(); }
+        },
+        async deleteNote(id) {
+          if (!sb || !sbUser || !isUuid(id)) return;
+          await sb.from("notes").delete().eq("id", id).eq("user_id", sbUser.id);
+        },
+        async addTask(t) {
+          if (!sb || !sbUser) return;
+          const { data, error } = await sb.from("tasks").insert({
+            user_id: sbUser.id, username: sbName || dispName(sbUser.email),
+            title: t.title, subject: t.subject || "General", type: t.type || "Homework",
+            due_date: t.date || localTodayISO(), start_time: t.start || null, end_time: t.end || null,
+            duration_mins: Number(t.durationMins) || 60, studied_mins: Number(t.studiedMins) || 0,
+            completed: !!t.completed, completed_date: t.completedDate || null
+          }).select("id").single();
+          if (error) { console.error("tasks insert:", error); if (typeof showToast === "function") showToast("Cloud task sync failed: " + error.message, "warn"); return; }
+          if (data?.id) { t.cloudId = data.id; saveState(); }
+        },
+        async toggleTask(t) {
+          if (!sb || !sbUser) return;
+          const targetId = t.cloudId || t.id;
+          if (!isUuid(targetId)) return;
+          await sb.from("tasks").update({
+            completed: !!t.completed,
+            completed_date: t.completed ? (t.completedDate || localTodayISO()) : null,
+            studied_mins: Number(t.studiedMins) || 0
+          }).eq("id", targetId).eq("user_id", sbUser.id);
+        },
+        async deleteTask(id) {
+          if (!sb || !sbUser || !isUuid(id)) return;
+          await sb.from("tasks").delete().eq("id", id).eq("user_id", sbUser.id);
+        },
+        async addTimetable(slot) {
+          if (!sb || !sbUser) return;
+          const { data, error } = await sb.from("timetable_classes").insert({
+            user_id: sbUser.id, username: sbName || dispName(sbUser.email),
+            day_of_week: slot.day, subject: slot.subject,
+            start_time: slot.start, end_time: slot.end,
+            room: slot.topic || "", teacher: slot.task || ""
+          }).select("id").single();
+          if (error) { console.error("timetable insert:", error); return; }
+          if (data?.id) { slot.cloudId = data.id; saveState(); }
+        },
+        async deleteTimetable(id) {
+          if (!sb || !sbUser || !isUuid(id)) return;
+          await sb.from("timetable_classes").delete().eq("id", id).eq("user_id", sbUser.id);
+        },
+        async addExam(ex) {
+          if (!sb || !sbUser) return;
+          const { data, error } = await sb.from("exams").insert({
+            user_id: sbUser.id, username: sbName || dispName(sbUser.email),
+            exam_name: ex.examName, subject: ex.subject, exam_date: ex.date,
+            exam_time: ex.time || null, syllabus_text: ex.syllabusText || "", syllabus_img: ex.syllabusImg || ""
+          }).select("id").single();
+          if (error) { console.error("exams insert:", error); return; }
+          if (data?.id) { ex.cloudId = data.id; saveState(); }
+        },
+        async addGrade(g) {
+          if (!sb || !sbUser) return;
+          const { data, error } = await sb.from("grades").insert({
+            user_id: sbUser.id, username: sbName || dispName(sbUser.email),
+            subject: g.subject, assessment: g.examName || "Exam",
+            score: Number(g.obtained) || 0, max_score: Number(g.total) || 100
+          }).select("id").single();
+          if (error) { console.error("grades insert:", error); return; }
+          if (data?.id) { g.cloudId = data.id; saveState(); }
+        },
+        async saveUltraArtifact(artifact) {
+          if (!sb || !sbUser) return;
+          const { error } = await sb.from("studio_artifacts").insert({
+            user_id: sbUser.id, username: sbName || dispName(sbUser.email),
+            artifact_type: artifact.mode, title: artifact.title,
+            subject: artifact.subject || "General", payload: artifact.data || {}
+          });
+          if (error) console.error("studio_artifacts insert:", error);
+        },
+        async clearChat() {
+          if (!sb || !sbUser) return;
+          await sb.from("scout_chat_messages").delete().eq("user_id", sbUser.id);
+        },
+        async pushChat(role, content) {
+          await pushChatToCloud(role, content);
+        }
+      };
+
       $("scout-auth-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!sb) { $("scout-auth-msg").textContent = "Supabase client failed to load."; return; }
-        const email = $("scout-auth-email").value.trim();
+        const rawId = $("scout-auth-email").value.trim();
+        const email = normEmail(rawId);
         const password = $("scout-auth-pass").value;
-        const username = $("scout-auth-name").value.trim();
+        const username = ($("scout-auth-name").value.trim() || dispName(rawId)).slice(0, 32);
+        if (!email) { $("scout-auth-msg").textContent = "Enter a valid username or email."; return; }
         $("scout-auth-msg").textContent = "Connecting…";
         if (isSignUp) {
-          const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username } } });
+          const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username, full_name: username } } });
           if (error) { $("scout-auth-msg").textContent = error.message; return; }
           if (data?.session && data?.user) {
             sbUser = data.user;
-            sbName = (username || email.split("@")[0]).slice(0, 32);
+            sbName = username;
             syncSiteUserFromScout(sbUser, sbName);
+            await hydrateUserFromCloud(sbUser, sbName);
             $("scout-auth-msg").textContent = "";
             $("scout-auth-panel").classList.add("hidden");
             syncUI();
             renderFeed();
           } else {
-            $("scout-auth-msg").textContent = "Check your email to confirm, then sign in.";
+            $("scout-auth-msg").textContent = "Registered! Turn off 'Confirm email' in Supabase Auth to sign in immediately with username + password.";
           }
         } else {
           const { data, error } = await sb.auth.signInWithPassword({ email, password });
           if (error) { $("scout-auth-msg").textContent = error.message; return; }
           sbUser = data.user;
-          sbName = (data.user.user_metadata?.username || email.split("@")[0]).slice(0, 32);
+          sbName = dispName(data.user.user_metadata?.username || rawId);
           syncSiteUserFromScout(sbUser, sbName);
+          await hydrateUserFromCloud(sbUser, sbName);
           $("scout-auth-msg").textContent = "";
           $("scout-auth-panel").classList.add("hidden");
           syncUI();
@@ -3740,7 +4038,8 @@
       $("scout-clear-btn").addEventListener("click", () => {
         if (scoutBusy) return;
         messages = [];
-        saveMsgs(messages);
+        saveMsgs(messages, sbUser?.id);
+        if (window.__dbSync) window.__dbSync.clearChat();
         renderFeed();
       });
 
@@ -3800,14 +4099,18 @@
 
       // Bidirectional Auth bridges for the main site Auth modal
       window.__scoutRenderAll = () => { syncUI(); renderFeed(); };
-      window.__scoutAuthWithCredentials = async (mode, email, password, name) => {
+      window.__scoutAuthWithCredentials = async (mode, rawId, password, name) => {
         if (!sb) return { error: "Supabase client unavailable." };
+        const email = normEmail(rawId);
+        const username = (name || dispName(rawId)).slice(0, 32);
+        if (!email) return { error: "Enter a valid username or email." };
         if (mode === "signup") {
-          const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username: name } } });
+          const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username, full_name: username } } });
           if (error) return { error: error.message };
           if (data?.session && data?.user) {
             sbUser = data.user;
-            sbName = (name || email.split("@")[0]).slice(0, 32);
+            sbName = username;
+            await hydrateUserFromCloud(sbUser, sbName);
             syncUI();
             renderFeed();
             return { ok: true, name: sbName };
@@ -3817,7 +4120,8 @@
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) return { error: error.message };
         sbUser = data.user;
-        sbName = (data.user.user_metadata?.username || email.split("@")[0]).slice(0, 32);
+        sbName = dispName(data.user.user_metadata?.username || rawId);
+        await hydrateUserFromCloud(sbUser, sbName);
         syncUI();
         renderFeed();
         return { ok: true, name: sbName };
@@ -3826,6 +4130,7 @@
         if (sb) { try { await sb.auth.signOut(); } catch (_) {} }
         sbUser = null;
         sbName = "";
+        await hydrateUserFromCloud(null, "");
         syncUI();
         renderFeed();
       };
@@ -3903,21 +4208,34 @@
         : null;
 
       // Clean storage helpers — easy swap point for Supabase `studio_artifacts` later
-      function loadUltraLibrary() {
+      function ultraKeyForUser(userId) {
+        return `${ULTRA_LOCAL_KEY}_${userId || window.__currentUserId || "guest"}`;
+      }
+      function loadUltraLibrary(userId) {
         try {
-          const parsed = JSON.parse(localStorage.getItem(ULTRA_LOCAL_KEY) || "[]");
+          const parsed = JSON.parse(localStorage.getItem(ultraKeyForUser(userId)) || "[]");
           return Array.isArray(parsed) ? parsed : [];
         } catch {
           return [];
         }
       }
-      function saveUltraLibrary(items) {
+      function saveUltraLibrary(items, userId) {
         try {
-          localStorage.setItem(ULTRA_LOCAL_KEY, JSON.stringify((items || []).slice(0, 35)));
+          localStorage.setItem(ultraKeyForUser(userId), JSON.stringify((items || []).slice(0, 35)));
         } catch {}
       }
 
       let library = loadUltraLibrary();
+      window.__ultraReloadForUser = (userId, cloudItems) => {
+        if (Array.isArray(cloudItems)) {
+          library = cloudItems;
+          saveUltraLibrary(library, userId);
+        } else {
+          library = loadUltraLibrary(userId);
+        }
+        activeArtifact = null;
+        renderLibrary();
+      };
 
       let activeArtifact = null;
       let fcIndex = 0, fcFlipped = false, fcMastered = new Set(), fcAnimating = false;
@@ -3926,10 +4244,29 @@
       const $id = (x) => document.getElementById(x);
       const esc = (s) => String(s || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
-      // Free 4K DSLR realistic image URL helper (Pollinations, zero API key)
-      function getHDImageUrl(prompt, seed = 1) {
-        const clean = String(prompt || "educational concept studio photography").slice(0, 240);
-        return `https://image.pollinations.ai/prompt/${encodeURIComponent(clean + ", ultra realistic 4k dslr photography, crisp natural lighting, high resolution, zero text")}?width=1280&height=720&nologo=true&enhance=true&seed=${seed}`;
+      // Zero-limit Warm Academic Vintage artwork helpers (never hits free rate limits!)
+      function getCardArtGradient(subject, idx) {
+        const palettes = [
+          "linear-gradient(135deg, #1d1a16 0%, #3d2e1b 52%, #1f3529 100%)",
+          "linear-gradient(135deg, #1e2923 0%, #324a3e 50%, #5e4420 100%)",
+          "linear-gradient(135deg, #2a1d19 0%, #5b3727 52%, #1f2428 100%)",
+          "linear-gradient(135deg, #1b222c 0%, #2c3a4a 52%, #6d5025 100%)",
+          "linear-gradient(135deg, #241f1a 0%, #4e3b24 55%, #2f4b3c 100%)"
+        ];
+        const hash = String(subject || "").split("").reduce((a, ch) => a + ch.charCodeAt(0), 0);
+        return palettes[(hash + idx) % palettes.length];
+      }
+      function getCardArtEmoji(tag, subject) {
+        const s = `${tag || ""} ${subject || ""}`.toLowerCase();
+        if (/formula|equation|law|physics|force|newton|energy/.test(s)) return "⚛️";
+        if (/chem|acid|atom|bond|mole/.test(s)) return "🧪";
+        if (/bio|cell|dna|plant|human/.test(s)) return "🧬";
+        if (/math|calc|algebra|trig|integral/.test(s)) return "📐";
+        if (/code|comp|sql|data|algo/.test(s)) return "💻";
+        if (/history|nepal|geo|gk|world/.test(s)) return "🏛️";
+        if (/tip|exam|strategy/.test(s)) return "🎯";
+        if (/def|term/.test(s)) return "📖";
+        return "📚";
       }
 
       async function getSession() {
@@ -4082,6 +4419,7 @@ Exam Strategy: Draw a clean free-body diagram first, resolve vectors into compon
           };
           library.unshift(artifact);
           saveUltraLibrary(library);
+          if (window.__dbSync) window.__dbSync.saveUltraArtifact(artifact);
           renderLibrary();
           openArtifact(artifact);
         } finally {
@@ -4117,8 +4455,7 @@ Exam Strategy: Draw a clean free-body diagram first, resolve vectors into compon
         if (!cards.length) return;
         const c = cards[fcIndex];
         const pct = Math.round(((fcIndex + 1) / cards.length) * 100);
-        const imgUrl = getHDImageUrl(c.image_prompt || c.front, fcIndex + 101);
-        const stage = $id("studio-stage");
+                const stage = $id("studio-stage");
         stage.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -4138,10 +4475,12 @@ Exam Strategy: Draw a clean free-body diagram first, resolve vectors into compon
             <div class="fc-stack-bg-1"></div>
             <div id="fc-active-card" class="fc-card ${fcFlipped ? "is-flipped" : ""} ${animClass}" onclick="studioFlipCard()">
               <div class="fc-face">
-                <div class="fc-img-wrap">
-                  <img src="${imgUrl}" alt="${esc(c.tag)}" loading="eager" onload="this.classList.add('is-loaded')" onerror="this.style.display='none'" />
-                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-black/65 text-amber-200 backdrop-blur-sm">${esc(c.tag || "Concept")}</span>
-                  <span class="absolute top-3 right-3 px-2 py-0.5 rounded-full text-[9px] font-bold bg-black/60 text-white backdrop-blur-sm">HD · 4K Vibe</span>
+                <div class="fc-img-wrap flex flex-col items-center justify-center p-5 text-center" style="background: ${getCardArtGradient(activeArtifact.subject, fcIndex)};">
+                  <div class="text-4xl mb-2 drop-shadow-md">${getCardArtEmoji(c.tag, activeArtifact.subject)}</div>
+                  <div class="font-editorial text-sm sm:text-base font-bold tracking-wide text-amber-100/95 max-w-md">${esc(activeArtifact.subject || "Study Deck")} · Card ${fcIndex + 1}</div>
+                  <div class="mt-1 text-[11px] text-amber-200/75 uppercase tracking-[0.18em]">${esc(c.tag || "Core Concept")}</div>
+                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-black/45 text-amber-200 backdrop-blur-sm">${esc(c.tag || "Concept")}</span>
+                  <span class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/40 text-amber-100/90 backdrop-blur-sm">${fcIndex + 1} / ${cards.length}</span>
                 </div>
                 <div class="flex-1 p-5 flex flex-col justify-center items-center text-center">
                   <div class="font-editorial text-lg sm:text-xl font-bold leading-snug text-gray-900">${esc(c.front)}</div>
@@ -4167,13 +4506,18 @@ Exam Strategy: Draw a clean free-body diagram first, resolve vectors into compon
 
         let sx = 0;
         const cardEl = $id("fc-active-card");
+        if (cardEl && animClass) {
+          const clearAnim = () => cardEl.classList.remove("slide-in-right", "slide-in-left", "slide-out-right", "slide-out-left");
+          cardEl.addEventListener("animationend", clearAnim, { once: true });
+          setTimeout(clearAnim, 420);
+        }
         cardEl?.addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, { passive: true });
         cardEl?.addEventListener("touchend", e => {
           const dx = e.changedTouches[0].clientX - sx;
           if (Math.abs(dx) > 55) window.studioSlideCard(dx < 0 ? 1 : -1);
         }, { passive: true });
       }
-      window.studioFlipCard = () => { fcFlipped = !fcFlipped; $id("fc-active-card")?.classList.toggle("is-flipped", fcFlipped); };
+      window.studioFlipCard = () => { const el = $id("fc-active-card"); if (!el) return; el.classList.remove("slide-in-right", "slide-in-left", "slide-out-right", "slide-out-left"); fcFlipped = !fcFlipped; el.classList.toggle("is-flipped", fcFlipped); };
       window.studioSlideCard = (dir) => {
         if (fcAnimating) return;
         const cards = activeArtifact?.data?.cards || [];
