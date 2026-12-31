@@ -12,13 +12,18 @@
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Playfair Display', 'Georgia', 'serif']
+          },
           colors: {
             brand: {
-              indigo: '#4f46e5',
-              violet: '#7c3aed',
-              cyan: '#06b6d4',
-              emerald: '#10b981'
+              brass: '#c89f5d',
+              bronze: '#9a6f2f',
+              sage: '#5b8a6b',
+              terracotta: '#b8644a',
+              espresso: '#141210',
+              parchment: '#f6f1e7'
             }
           }
         }
@@ -28,7 +33,7 @@
   <!-- Google Font: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet" />
   <!-- Three.js for 3D My City -->
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <!-- Supabase JS SDK (for Scout Coach AI Edge Function) -->
@@ -38,166 +43,321 @@
 
   <style>
     :root {
-      --bg-grad-dark: radial-gradient(circle at 12% 15%, rgba(79,70,229,0.22), transparent 36%),
-                      radial-gradient(circle at 85% 20%, rgba(6,182,212,0.18), transparent 38%),
-                      radial-gradient(circle at 50% 90%, rgba(16,185,129,0.14), transparent 40%),
-                      #0b0f1c;
-      --bg-grad-light: radial-gradient(circle at 12% 15%, rgba(99,102,241,0.16), transparent 36%),
-                       radial-gradient(circle at 85% 20%, rgba(6,182,212,0.14), transparent 38%),
-                       radial-gradient(circle at 50% 90%, rgba(16,185,129,0.12), transparent 40%),
-                       #f4f7fb;
+      --bg-page: #f6f1e7;
+      --bg-page-accent: radial-gradient(ellipse at 50% 0%, rgba(200,159,93,0.14), transparent 55%);
+      --surface: #fcfaf5;
+      --surface-strong: #ffffff;
+      --surface-soft: #efe7d8;
+      --border: #ddd2bd;
+      --border-strong: #cbbba0;
+      --text-main: #241f1a;
+      --text-muted: #6c6052;
+      --accent: #9a6f2f;
+      --accent-hover: #815b24;
+      --accent-soft: rgba(154,111,47,0.12);
+      --accent-contrast: #fffbf2;
+      --sage: #3b6e52;
+      --sage-soft: rgba(59,110,82,0.13);
+      --terracotta: #a6523a;
+      --shadow-card: 0 12px 28px -18px rgba(36,31,26,0.20);
+      --shadow-btn: 0 8px 20px -10px rgba(154,111,47,0.42);
+    }
+
+    html.dark {
+      --bg-page: #141210;
+      --bg-page-accent: radial-gradient(ellipse at 50% 0%, rgba(200,159,93,0.10), transparent 55%);
+      --surface: #1d1a16;
+      --surface-strong: #231f1a;
+      --surface-soft: #29241e;
+      --border: #332c24;
+      --border-strong: #463c30;
+      --text-main: #f0e9dc;
+      --text-muted: #a69b8a;
+      --accent: #c89f5d;
+      --accent-hover: #d8b272;
+      --accent-soft: rgba(200,159,93,0.14);
+      --accent-contrast: #17130e;
+      --sage: #6ea17f;
+      --sage-soft: rgba(110,161,127,0.15);
+      --terracotta: #cf7a5e;
+      --shadow-card: 0 16px 38px -20px rgba(0,0,0,0.62);
+      --shadow-btn: 0 10px 24px -10px rgba(200,159,93,0.40);
     }
 
     html { scroll-behavior: smooth; }
     body {
       font-family: 'Inter', system-ui, sans-serif;
-      background: var(--bg-grad-light);
-      color: #0f172a;
-      transition: background 0.35s ease, color 0.35s ease;
+      background-color: var(--bg-page);
+      background-image: var(--bg-page-accent);
+      background-attachment: fixed;
+      color: var(--text-main);
+      transition: background-color 0.3s ease, color 0.3s ease;
       overflow-x: hidden;
     }
-    html.dark body {
-      background: var(--bg-grad-dark);
-      color: #f1f5f9;
-    }
 
-    /* Glassmorphic Card */
-    .glass {
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12);
-    }
-    html.dark .glass {
-      background: rgba(15, 23, 42, 0.62);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.5);
-    }
+    h1, h2, .font-editorial { font-family: 'Playfair Display', Georgia, serif; letter-spacing: -0.015em; }
 
-    .glass-strong {
-      background: rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(15, 23, 42, 0.1);
-    }
-    html.dark .glass-strong {
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    /* Gradient Text */
-    .grad-text {
-      background: linear-gradient(120deg, #4f46e5, #7c3aed 38%, #06b6d4 72%, #10b981);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
+    .glass { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-card); }
+    .glass-strong { background: var(--surface-strong); border: 1px solid var(--border-strong); box-shadow: 0 22px 48px -20px rgba(0,0,0,0.35); }
+    .grad-text { color: var(--accent); background: none; -webkit-text-fill-color: var(--accent); }
     .grad-btn {
-      background: linear-gradient(120deg, #4f46e5, #7c3aed 55%, #06b6d4);
-      color: #fff;
-      transition: transform 0.18s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      background: var(--accent);
+      color: var(--accent-contrast) !important;
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: transform 0.16s ease, background-color 0.18s ease, box-shadow 0.2s ease, opacity 0.2s ease;
     }
-    .grad-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 10px 24px -8px rgba(99, 102, 241, 0.55);
-    }
+    .grad-btn:hover { background: var(--accent-hover); transform: translateY(-1px); box-shadow: var(--shadow-btn); }
     .grad-btn:active { transform: translateY(0px); }
 
-    /* Animations */
-    @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(14px); }
-      to { opacity: 1; transform: translateY(0); }
+    /* Pure clean white theme for Scout Coach Mode chat */
+    .white-chat-shell {
+      background: #ffffff !important;
+      color: #111827 !important;
+      border: 1px solid #e5e7eb !important;
+      box-shadow: 0 18px 45px -20px rgba(15, 23, 42, 0.22) !important;
     }
-    .animate-in { animation: fadeSlideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
-
-    @keyframes growBar {
-      from { transform: scaleY(0); }
-      to { transform: scaleY(1); }
+    .white-chat-header { background: #ffffff !important; border-bottom: 1px solid #e5e7eb !important; color: #111827 !important; }
+    .white-chat-feed { background: #ffffff !important; color: #111827 !important; }
+    .white-chat-composer { background: #fafafa !important; border-top: 1px solid #e5e7eb !important; }
+    .white-chat-input { background: #ffffff !important; color: #111827 !important; border: 1px solid #d1d5db !important; }
+    .white-chat-input::placeholder { color: #6b7280 !important; }
+    .white-chat-input:focus { outline: none !important; border-color: #111827 !important; box-shadow: 0 0 0 2px rgba(17,24,39,0.08) !important; }
+    .chat-bubble-user {
+      background: #111827 !important;
+      color: #ffffff !important;
+      border-radius: 1.25rem 1.25rem 0.35rem 1.25rem;
+      padding: 0.72rem 1.05rem;
+      max-width: 82%;
+      margin-left: auto;
+      font-size: 0.875rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
-    .bar-grow { transform-origin: bottom; animation: growBar 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
-
-    @keyframes growBarX {
-      from { width: 0%; }
+    .chat-bubble-ai {
+      background: #f3f4f6 !important;
+      color: #111827 !important;
+      border: 1px solid #e5e7eb !important;
+      border-radius: 1.25rem 1.25rem 1.25rem 0.35rem;
+      padding: 0.85rem 1.1rem;
+      max-width: 92%;
+      font-size: 0.875rem;
+      line-height: 1.68;
+      word-break: break-word;
     }
-    .bar-grow-x { animation: growBarX 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .chat-md h3 { font-weight: 700; font-size: 0.98rem; margin: 0.65rem 0 0.25rem; color: #0f172a; }
+    .chat-md h4 { font-weight: 700; font-size: 0.9rem; margin: 0.5rem 0 0.2rem; color: #1f2937; }
+    .chat-md p { margin: 0.35rem 0; }
+    .chat-md ul, .chat-md ol { margin: 0.35rem 0 0.35rem 1.25rem; padding: 0; }
+    .chat-md ul { list-style: disc; }
+    .chat-md ol { list-style: decimal; }
+    .chat-md li { margin: 0.18rem 0; }
+    .chat-md strong { font-weight: 700; color: #0f172a; }
+    .chat-md code { background: #e5e7eb; color: #111827; padding: 0.1rem 0.35rem; border-radius: 0.35rem; font-size: 0.8em; font-family: ui-monospace, Menlo, monospace; }
+    .chat-md pre { background: #111827; color: #f9fafb; padding: 0.75rem; border-radius: 0.75rem; overflow-x: auto; margin: 0.45rem 0; font-size: 0.78rem; }
 
-    /* Scrollbars */
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,0.55); }
+    .studio-control { background-color: var(--surface-soft) !important; border-color: var(--border-strong) !important; color: var(--text-main) !important; }
 
-    /* City Canvas Container */
-    .city-canvas-wrap {
+    /* Harmonized utility accents */
+    .text-indigo-600, .dark\:text-indigo-300, .dark\:text-indigo-400, .text-violet-600, .dark\:text-violet-400 { color: var(--accent) !important; }
+    .text-emerald-600, .text-emerald-700, .dark\:text-emerald-300, .dark\:text-emerald-400, .text-emerald-500 { color: var(--sage) !important; }
+    .bg-indigo-500\/12, .bg-indigo-500\/15, .bg-indigo-500\/20 { background-color: var(--accent-soft) !important; }
+    .bg-emerald-500\/12, .bg-emerald-500\/15 { background-color: var(--sage-soft) !important; }
+
+    .bar-grow { transform-origin: bottom; animation: growBar 0.7s cubic-bezier(0.22,1,0.36,1) both; background: linear-gradient(to top, var(--sage), var(--accent)) !important; }
+    .bar-grow-x { animation: growBarX 0.7s cubic-bezier(0.22,1,0.36,1) both; background: linear-gradient(to right, var(--accent), var(--sage)) !important; }
+
+    /* SCOUT COACH ULTRA — 4K PHOTO SLIDING & 3D FLIP FLASHCARD STACK */
+    .fc-viewport {
+      position: relative;
+      perspective: 1400px;
+      overflow: hidden;
+      padding: 8px 6px 26px;
+    }
+    .fc-stack-bg-1, .fc-stack-bg-2 {
+      position: absolute;
+      left: 20px; right: 20px;
+      height: calc(100% - 26px);
+      border-radius: 1.75rem;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      pointer-events: none;
+    }
+    .fc-stack-bg-1 { top: 18px; opacity: 0.65; transform: scale(0.955); }
+    .fc-stack-bg-2 { top: 26px; opacity: 0.35; transform: scale(0.91); }
+    .fc-card {
       position: relative;
       width: 100%;
-      border-radius: 1.25rem;
-      overflow: hidden;
-      cursor: grab;
-      touch-action: none;
+      min-height: 360px;
+      display: grid;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      cursor: pointer;
+      touch-action: pan-y;
+      z-index: 2;
     }
-    .city-canvas-wrap:active { cursor: grabbing; }
-    .city-canvas-wrap canvas {
-      display: block;
-      width: 100% !important;
-      height: 100% !important;
-    }
+    .fc-card.is-flipped { transform: rotateY(180deg); }
+    .fc-card.slide-out-left { animation: fcSlideOutLeft 0.26s cubic-bezier(0.4, 0, 1, 1) forwards; }
+    .fc-card.slide-in-right { animation: fcSlideInRight 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .fc-card.slide-out-right { animation: fcSlideOutRight 0.26s cubic-bezier(0.4, 0, 1, 1) forwards; }
+    .fc-card.slide-in-left { animation: fcSlideInLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-    /* Scout Coach AI Chatbot (Responsive Floating Panel) */
-    .scout-launcher {
-      position: fixed;
-      left: 20px;
-      bottom: 20px;
-      z-index: 80;
-    }
-    .scout-drawer {
-      position: fixed;
-      left: 20px;
-      bottom: 82px;
-      z-index: 85;
-      width: min(410px, calc(100vw - 28px));
-      height: min(600px, calc(100dvh - 112px));
+    @keyframes fcSlideOutLeft { to { opacity: 0; transform: translateX(-90px) rotate(-4deg) scale(0.95); } }
+    @keyframes fcSlideInRight { from { opacity: 0; transform: translateX(90px) rotate(4deg) scale(0.95); } to { opacity: 1; transform: translateX(0) rotate(0) scale(1); } }
+    @keyframes fcSlideOutRight { to { opacity: 0; transform: translateX(90px) rotate(4deg) scale(0.95); } }
+    @keyframes fcSlideInLeft { from { opacity: 0; transform: translateX(-90px) rotate(-4deg) scale(0.95); } to { opacity: 1; transform: translateX(0) rotate(0) scale(1); } }
+
+    .fc-face {
+      grid-area: 1 / 1;
+      min-height: 360px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.75rem;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      border-radius: 1.5rem;
+      background: #ffffff;
+      color: #111827;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 22px 44px -22px rgba(15, 23, 42, 0.28);
+    }
+    .fc-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(155deg, #fffdf9, #f5efe3);
+      border-color: #c89f5d;
+      padding: 2rem;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    .fc-img-wrap {
+      position: relative;
+      height: 205px;
+      flex-shrink: 0;
+      width: 100%;
+      background: linear-gradient(135deg, #1d1a16, #2c251d, #1b2822);
       overflow: hidden;
+    }
+    .fc-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       opacity: 0;
-      pointer-events: none;
+      transition: transform 0.6s ease, opacity 0.45s ease;
+    }
+    .fc-img-wrap img.is-loaded { opacity: 1; }
+    .fc-card:hover .fc-img-wrap img { transform: scale(1.03); }
+
+    @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-in { animation: fadeSlideUp 0.38s cubic-bezier(0.22,1,0.36,1) both; }
+    @keyframes growBar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    @keyframes growBarX { from { width: 0%; } }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .city-canvas-wrap { position: relative; width: 100%; border-radius: 1.25rem; overflow: hidden; cursor: grab; touch-action: none; }
+    .city-canvas-wrap:active { cursor: grabbing; }
+    .city-canvas-wrap canvas { display: block; width: 100% !important; height: 100% !important; }
+
+    .scout-launcher { position: fixed; left: 20px; bottom: 20px; z-index: 80; }
+    .scout-drawer {
+      position: fixed; left: 20px; bottom: 82px; z-index: 85;
+      width: min(430px, calc(100vw - 28px));
+      height: min(630px, calc(100dvh - 110px));
+      display: flex; flex-direction: column;
+      border-radius: 1.5rem; overflow: hidden;
+      opacity: 0; pointer-events: none;
       transform: translateY(16px) scale(0.97);
       transform-origin: bottom left;
-      transition: opacity 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.24s ease, transform 0.26s cubic-bezier(0.22,1,0.36,1);
     }
-    .scout-drawer.is-open {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateY(0) scale(1);
-    }
+    .scout-drawer.is-open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
     @media (max-width: 520px) {
       .scout-launcher { left: 14px; bottom: 14px; }
-      .scout-drawer {
-        left: 0;
-        right: 0;
-        bottom: 0;
-        width: 100vw;
-        height: min(88dvh, 680px);
-        border-radius: 1.5rem 1.5rem 0 0;
-      }
+      .scout-drawer { left: 0; right: 0; bottom: 0; width: 100vw; height: min(88dvh, 680px); border-radius: 1.5rem 1.5rem 0 0; }
     }
-    @keyframes scoutDotBounce {
-      0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
-      40% { opacity: 1; transform: translateY(-3px); }
-    }
-    .scout-typing span {
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      border-radius: 999px;
-      background: #06b6d4;
-      animation: scoutDotBounce 1.1s infinite ease-in-out;
-    }
+    @keyframes scoutDotBounce { 0%,80%,100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+    .scout-typing span { display: inline-block; width: 6px; height: 6px; border-radius: 999px; background: #111827; animation: scoutDotBounce 1.1s infinite ease-in-out; }
     .scout-typing span:nth-child(2) { animation-delay: 0.16s; }
     .scout-typing span:nth-child(3) { animation-delay: 0.32s; }
+
+    html, body { max-width: 100%; overflow-x: hidden; }
+    @media (max-width: 767px) {
+      .desktop-app-tabs { display: none !important; }
+      #view-app { padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
+      .scout-launcher { bottom: calc(82px + env(safe-area-inset-bottom)) !important; left: 14px !important; }
+      body.in-app-view .scout-launcher { display: none !important; }
+      .scout-drawer {
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100vw !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        border-radius: 0 !important;
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      .studio-control, .app-tab, button, select { min-height: 40px; }
+      #home-city-wrap { height: 270px !important; }
+      #full-city-wrap { height: 340px !important; }
+    }
+    .mobile-bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 75;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      display: none;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 -8px 28px -18px rgba(0,0,0,0.28);
+    }
+    @media (max-width: 767px) {
+      body.in-app-view .mobile-bottom-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    }
+    .mobile-nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 48px;
+      border-radius: 0.9rem;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .mobile-nav-btn.is-active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .mobile-nav-btn .nav-ico { font-size: 16px; line-height: 1; }
+    .more-sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(15, 12, 10, 0.48);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+    }
+    .more-sheet-backdrop.is-open { display: flex; }
+    .more-sheet-panel {
+      width: 100%;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 1.5rem 1.5rem 0 0;
+      padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
+      animation: fadeSlideUp 0.24s cubic-bezier(0.22,1,0.36,1) both;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-indigo-500/30">
@@ -259,7 +419,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <!-- Brand -->
       <button onclick="goHome()" class="flex items-center gap-2.5 group focus:outline-none">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-md" style="background: linear-gradient(135deg, #c89f5d, #8c6429);">
           <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3L2 9l10 6 10-6-10-6z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 12.5V17c0 1.8 2.7 3 6 3s6-1.2 6-3v-4.5" />
@@ -275,6 +435,9 @@
       <div class="hidden md:flex items-center gap-2">
         <button onclick="goHome()" id="nav-btn-home" class="px-3.5 py-1.5 rounded-xl text-sm font-semibold transition hover:bg-slate-500/10">Home</button>
         <button onclick="enterApp('today')" id="nav-btn-app" class="px-3.5 py-1.5 rounded-xl text-sm font-semibold transition hover:bg-slate-500/10">Workspace</button>
+        <button onclick="enterApp('studio')" class="px-3.5 py-1.5 rounded-xl text-sm font-semibold transition hover:bg-slate-500/10 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full" style="background: var(--accent);"></span> Scout Coach Ultra
+        </button>
         <button onclick="enterApp('city')" class="px-3.5 py-1.5 rounded-xl text-sm font-semibold transition hover:bg-slate-500/10 flex items-center gap-1.5">
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span> My City
         </button>
@@ -454,7 +617,7 @@
   <!-- ===================================================================== -->
   <div id="view-app" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
     <!-- App Tabs Navigation (NO Classes, NO Subjects, NO Lock icons) -->
-    <nav class="glass rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar">
+    <nav class="desktop-app-tabs glass rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar">
       <button data-tab="today" onclick="switchTab('today')" class="app-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">Today</button>
       <button data-tab="tasks" onclick="switchTab('tasks')" class="app-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">Tasks</button>
       <button data-tab="timetable" onclick="switchTab('timetable')" class="app-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">Timetable</button>
@@ -464,6 +627,7 @@
       <button data-tab="timer" onclick="switchTab('timer')" class="app-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">Focus Timer</button>
       <button data-tab="quiz" onclick="switchTab('quiz')" class="app-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">Quiz & Hack</button>
       <button data-tab="city" onclick="switchTab('city')" class="app-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">My City</button>
+      <button data-tab="studio" onclick="switchTab('studio')" class="app-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">⚡ Scout Coach Ultra</button>
       <button data-tab="scout" onclick="switchTab('scout')" class="app-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">Scout Coach</button>
     </nav>
 
@@ -778,9 +942,9 @@
               <circle id="timer-progress-ring" cx="110" cy="110" r="96" fill="none" stroke="url(#timerGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="603.18" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.5s linear;" />
               <defs>
                 <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#4f46e5" />
-                  <stop offset="50%" stop-color="#06b6d4" />
-                  <stop offset="100%" stop-color="#10b981" />
+                  <stop offset="0%" stop-color="#c89f5d" />
+                  <stop offset="55%" stop-color="#b88943" />
+                  <stop offset="100%" stop-color="#5b8a6b" />
                 </linearGradient>
               </defs>
             </svg>
@@ -920,12 +1084,94 @@
       </div>
     </section>
 
+    
+    <!-- TAB: SCOUT COACH ULTRA MODE (COMPLETE Flashcards w/ 4K DSLR Visuals & Quizzes ONLY) -->
+    <section id="tab-studio" class="tab-panel hidden space-y-6 animate-in">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-1 p-1 rounded-xl border mb-2" style="background:var(--surface-soft);border-color:var(--border-strong);">
+            <button onclick="switchTab('scout')" class="px-3 py-1 rounded-lg text-xs font-semibold opacity-75 hover:opacity-100">💬 Scout Coach Mode</button>
+            <button class="px-3 py-1 rounded-lg text-xs font-bold grad-btn">⚡ Scout Coach Ultra</button>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Scout Coach Ultra Mode</h1>
+          <p class="text-sm mt-0.5" style="color:var(--text-muted);">Dedicated exclusively to <strong>100% complete Flashcards</strong> (with 4K DSLR realistic images &amp; smooth sliding animations) and <strong>Quizzes</strong> — in Nepali, English, or both! ✨</p>
+        </div>
+        <span id="studio-status-pill" class="px-3.5 py-1.5 rounded-full text-xs font-semibold" style="background:var(--accent-soft);color:var(--accent);">Preview mode · Live when signed in</span>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-5 items-start">
+        <!-- LEFT: Source & Ultra Controls -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="glass rounded-3xl p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-editorial font-bold text-lg">1. Study Notes</h3>
+              <label class="text-[11px] font-semibold cursor-pointer px-2.5 py-1 rounded-lg" style="background:var(--accent-soft);color:var(--accent);">
+                Upload .txt
+                <input id="studio-file-input" type="file" accept=".txt,.md,.csv" class="hidden" onchange="studioLoadFile(event)" />
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <input id="studio-title" type="text" placeholder="Chapter title" class="studio-control w-full px-3 py-2 rounded-xl border text-xs" />
+              <input id="studio-subject" type="text" placeholder="Subject" class="studio-control w-full px-3 py-2 rounded-xl border text-xs" />
+            </div>
+            <select id="studio-note-import" onchange="studioImportNote()" class="studio-control w-full px-3 py-2 rounded-xl border text-xs">
+              <option value="">— Import from saved Notes —</option>
+            </select>
+            <textarea id="studio-source-text" oninput="studioUpdateWordCount()" rows="6" placeholder="Paste Nepali, English, or mixed chapter notes here..." class="studio-control w-full px-3 py-2 rounded-xl border text-xs leading-relaxed"></textarea>
+            <div class="flex items-center justify-between text-[11px]">
+              <button type="button" onclick="studioLoadSample()" class="font-semibold hover:underline" style="color:var(--accent);">Load Sample Chapter</button>
+              <span id="studio-word-count" style="color:var(--text-muted);">0 words</span>
+            </div>
+          </div>
+
+          <div class="glass rounded-3xl p-5 space-y-3">
+            <h3 class="font-editorial font-bold text-lg">2. Generate in Ultra Mode</h3>
+            <button type="button" data-studio-btn="flashcards" onclick="studioGenerate('flashcards')" class="w-full p-4 rounded-2xl grad-btn text-left flex items-center gap-3.5 shadow-lg">
+              <span class="text-2xl">🗂️</span>
+              <div>
+                <div class="text-sm font-bold">Generate 4K Flashcards</div>
+                <div class="text-[11px] opacity-90">12 complete cards · Realistic HD images · Smooth slide &amp; flip</div>
+              </div>
+            </button>
+            <button type="button" data-studio-btn="quiz" onclick="studioGenerate('quiz')" class="studio-control w-full p-4 rounded-2xl border text-left flex items-center gap-3.5 transition hover:-translate-y-0.5">
+              <span class="text-2xl">📝</span>
+              <div>
+                <div class="text-sm font-bold">Generate Complete Quiz</div>
+                <div class="text-[11px]" style="color:var(--text-muted);">15 MCQs · Full explanations · +35 EXP reward</div>
+              </div>
+            </button>
+          </div>
+
+          <div class="glass rounded-3xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-editorial font-bold text-sm">Saved Decks &amp; Quizzes</h3>
+              <span id="studio-lib-count" class="text-[10px]" style="color:var(--text-muted);">0 items</span>
+            </div>
+            <div id="studio-library-list" class="space-y-1.5 max-h-52 overflow-y-auto pr-1 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Main Ultra Stage -->
+        <div class="lg:col-span-8">
+          <div id="studio-stage" class="glass rounded-3xl p-5 sm:p-7 min-h-[580px] flex flex-col">
+            <div class="m-auto text-center max-w-md space-y-3 py-14">
+              <div class="text-5xl">⚡</div>
+              <h3 class="font-editorial text-2xl font-bold">Scout Coach Ultra Ready</h3>
+              <p class="text-sm leading-relaxed" style="color:var(--text-muted);">
+                Paste your notes on the left (or click <strong>Load Sample Chapter</strong>), then generate <strong>100% complete 4K-illustrated Flashcards</strong> or a <strong>15-question Quiz</strong>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB: SCOUT COACH AI PAGE -->
     <section id="tab-scout" class="tab-panel hidden space-y-5 animate-in">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Scout Coach AI</h1>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Your private study assistant powered by Supabase &amp; Gemini AI (responds in under 20s).</p>
+          <div class="inline-flex items-center gap-1 p-1 rounded-xl border mb-2" style="background:var(--surface-soft);border-color:var(--border-strong);"><button class="px-3 py-1 rounded-lg text-xs font-bold grad-btn">💬 Scout Coach Mode</button><button onclick="switchTab('studio')" class="px-3 py-1 rounded-lg text-xs font-semibold opacity-75 hover:opacity-100">⚡ Scout Coach Ultra</button></div><h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Scout Coach Mode</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Your private study assistant powered by Supabase &amp; Gemini AI (adaptive short & deep Markdown answers).</p>
         </div>
         <div class="flex items-center gap-2">
           <span id="scout-page-status" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300">Preview mode · Sign in for AI</span>
@@ -935,8 +1181,8 @@
       </div>
 
       <div class="grid lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-8 glass rounded-3xl p-4 sm:p-5 flex flex-col h-[540px] sm:h-[600px]">
-          <div id="scout-page-feed" class="flex-1 overflow-y-auto pr-1 space-y-3" aria-live="polite"></div>
+        <div class="lg:col-span-8 white-chat-shell rounded-3xl p-4 sm:p-5 flex flex-col h-[560px] sm:h-[640px]">
+          <div id="scout-page-feed" class="white-chat-feed flex-1 overflow-y-auto pr-1 space-y-3" aria-live="polite"></div>
 
           <div class="pt-3 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
             <button type="button" data-scout-prompt="What can you do for me?" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-200/70 dark:bg-slate-800/80 hover:bg-indigo-500/20 transition">What can you do?</button>
@@ -947,7 +1193,7 @@
           </div>
 
           <form id="scout-page-form" class="flex items-end gap-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
-            <textarea id="scout-page-input" rows="1" maxlength="2000" placeholder="Ask Scout Coach to plan, explain, or add exams &amp; tasks..." class="flex-1 min-w-0 max-h-32 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-300/70 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+            <textarea id="scout-page-input" rows="1" maxlength="4000" placeholder="नेपाली, English वा दुवैमा कुरा गर्नुहोस्... Ask tasks, exams, notes or chat! 😊" class="white-chat-input flex-1 min-w-0 max-h-32 px-4 py-2.5 rounded-2xl text-sm resize-none"></textarea>
             <button type="submit" id="scout-page-send-btn" class="px-5 py-2.5 rounded-2xl grad-btn text-sm font-semibold shrink-0 disabled:opacity-50">Send</button>
           </form>
         </div>
@@ -1229,6 +1475,8 @@
 
     // ---------- NAVIGATION ----------
     function goHome() {
+      document.body.classList.remove('in-app-view');
+      if (typeof closeMoreSheet === 'function') closeMoreSheet();
       document.getElementById('view-home').classList.remove('hidden');
       document.getElementById('view-app').classList.add('hidden');
       renderAuthHeader();
@@ -1242,8 +1490,31 @@
       switchTab(tab);
     }
 
+    function updateMobileNav(tab) {
+      const primary = new Set(['today', 'tasks', 'studio', 'scout']);
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const key = btn.dataset.mtab;
+        const active = key === tab || (key === 'more' && !primary.has(tab));
+        btn.classList.toggle('is-active', active);
+      });
+    }
+    function openMoreSheet() {
+      const el = document.getElementById('mobile-more-sheet');
+      if (el) el.classList.add('is-open');
+    }
+    function closeMoreSheet() {
+      const el = document.getElementById('mobile-more-sheet');
+      if (el) el.classList.remove('is-open');
+    }
+    function mobileGoTab(tab) {
+      closeMoreSheet();
+      switchTab(tab);
+    }
+
     function switchTab(tab) {
       currentTab = tab;
+      document.body.classList.add('in-app-view');
+      updateMobileNav(tab);
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       const panel = document.getElementById(`tab-${tab}`);
       if (panel) panel.classList.remove('hidden');
@@ -1262,6 +1533,7 @@
       if (tab === 'grades') renderGrades();
       if (tab === 'notes') renderNotes();
       if (tab === 'timer') renderTimerTaskDropdown();
+      if (tab === 'studio' && typeof window.__studioInitView === 'function') window.__studioInitView();
       if (tab === 'scout' && typeof window.__scoutRenderAll === 'function') window.__scoutRenderAll();
       if (tab === 'city') {
         renderCityPanel();
@@ -1315,22 +1587,30 @@
       document.getElementById('kpi-exp-level').textContent = `${state.exp} EXP`;
       document.getElementById('kpi-city-stage').textContent = stage.milestone.name;
 
-      // Bar Chart (Mon-Sun study/EXP activity mock baseline + real data)
-      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-      const vals = days.map((_, i) => {
-        const idx = new Date().getDay();
-        if (i === idx) return Math.max(20, totalMins + done * 25);
-        return Math.max(10, (state.exp > 0 ? (i * 17 + state.exp) % 90 : 0) + 12);
+      // Real Bar Chart: last 7 calendar days grouped from focusLogs + completed tasks
+      const shortDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const last7 = Array.from({ length: 7 }, (_, idx) => {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        d.setDate(d.getDate() - (6 - idx));
+        const iso = d.toISOString().slice(0, 10);
+        const dayMins = state.focusLogs.reduce((sum, log) => {
+          const logIso = log.isoDate || (log.date && !isNaN(Date.parse(log.date)) ? new Date(log.date).toISOString().slice(0, 10) : '');
+          return logIso === iso ? sum + (Number(log.mins) || 0) : sum;
+        }, 0);
+        const dayTasksDone = state.tasks.filter(t => t.completed && (t.completedDate || t.date) === iso).length;
+        return { label: shortDays[d.getDay()], mins: dayMins, tasks: dayTasksDone, value: dayMins + dayTasksDone * 25 };
       });
-      const maxVal = Math.max(...vals, 60);
+      const maxVal = Math.max(...last7.map(x => x.value), 30);
       const barWrap = document.getElementById('today-bar-chart');
-      barWrap.innerHTML = vals.map((v, i) => {
-        const pct = Math.max(8, Math.round((v / maxVal) * 100));
+      barWrap.innerHTML = last7.map((item, i) => {
+        const pct = item.value === 0 ? 4 : Math.max(8, Math.round((item.value / maxVal) * 100));
+        const barBg = item.value === 0 ? 'rgba(154,111,47,0.18)' : 'linear-gradient(to top, var(--accent), var(--sage))';
         return `
-          <div class="flex-1 flex flex-col items-center gap-2 h-full justify-end">
-            <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">${v}</span>
-            <div class="w-full max-w-[38px] rounded-t-xl bg-gradient-to-t from-indigo-600 via-violet-500 to-cyan-400 bar-grow shadow-lg" style="height:${pct}%; animation-delay:${i * 55}ms"></div>
-            <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">${days[i]}</span>
+          <div class="flex-1 flex flex-col items-center gap-2 h-full justify-end" title="${item.mins} min focus · ${item.tasks} tasks completed">
+            <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">${item.value}</span>
+            <div class="w-full max-w-[38px] rounded-t-xl bar-grow shadow-sm" style="height:${pct}%; background:${barBg}; animation-delay:${i * 55}ms"></div>
+            <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">${item.label}</span>
           </div>
         `;
       }).join('');
@@ -1340,9 +1620,9 @@
       const ss = state.tasks.filter(t => t.type === 'Selfstudy').length;
       const ot = state.tasks.filter(t => t.type === 'Other').length;
       renderDonutSVG('today-pie-chart', 'today-pie-legend', [
-        { label: 'Homework', value: hw, color: '#6366f1' },
-        { label: 'Selfstudy', value: ss, color: '#06b6d4' },
-        { label: 'Other', value: ot, color: '#10b981' }
+        { label: 'Homework', value: hw, color: '#c89f5d' },
+        { label: 'Selfstudy', value: ss, color: '#5b8a6b' },
+        { label: 'Other', value: ot, color: '#4c7c63' }
       ], `${total} Tasks`);
 
       // Today's Tasks Preview
@@ -1432,6 +1712,7 @@
       if (!t) return;
       t.completed = !t.completed;
       if (t.completed) {
+        t.completedDate = todayISO();
         t.studiedMins = Math.max(t.studiedMins || 0, t.durationMins);
         awardEXP(25, `Completed Task: ${t.title}`);
         showToast('+25 EXP earned for completing task!', 'success');
@@ -1553,18 +1834,43 @@
     }
 
     // ---------- EXAMS (Grouped + Syllabus Text & Image) ----------
-    document.addEventListener('change', (e) => {
+    function compressImageToJpeg(file, maxWidth = 1024, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = ev => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.addEventListener('change', async (e) => {
       if (e.target && e.target.id === 'exam-syllabus-img') {
         const file = e.target.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = ev => {
-          pendingExamImgBase64 = ev.target.result;
+        try {
+          pendingExamImgBase64 = await compressImageToJpeg(file, 1024, 0.72);
           document.getElementById('exam-img-preview').src = pendingExamImgBase64;
           document.getElementById('exam-img-preview-wrap').classList.remove('hidden');
           document.getElementById('exam-img-preview-wrap').classList.add('flex');
-        };
-        reader.readAsDataURL(file);
+          showToast('Image compressed & ready to save.', 'info');
+        } catch {
+          showToast('Could not process that image. Please try another file.', 'warn');
+        }
       }
     });
 
@@ -1743,10 +2049,10 @@
         if (p >= 90) aPlus++; else if (p >= 80) a++; else if (p >= 60) b++; else c++;
       });
       renderDonutSVG('grades-pie-chart', 'grades-pie-legend', [
-        { label: '90–100% (A+)', value: aPlus, color: '#10b981' },
-        { label: '80–89% (A)', value: a, color: '#06b6d4' },
-        { label: '60–79% (B)', value: b, color: '#6366f1' },
-        { label: 'Below 60%', value: c, color: '#f59e0b' }
+        { label: '90–100% (A+)', value: aPlus, color: '#4c7c63' },
+        { label: '80–89% (A)', value: a, color: '#5b8a6b' },
+        { label: '60–79% (B)', value: b, color: '#c89f5d' },
+        { label: 'Below 60%', value: c, color: '#b8644a' }
       ], `${overallAvg}%`);
 
       // Grouped List
@@ -1966,6 +2272,7 @@
         subject: task ? task.subject : 'General',
         mins,
         exp: earned,
+        isoDate: todayISO(),
         date: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
       });
       awardEXP(earned, `Focus Timer (${mins} min)`);
@@ -2037,78 +2344,177 @@
           ['What is the capital city of Nepal?', ['Kathmandu', 'Pokhara', 'Lalitpur', 'Biratnagar'], 0, 'Kathmandu is the federal capital of Nepal.'],
           ['Which is the highest peak in the world located in Nepal?', ['Mt. Everest (Sagarmatha)', 'Kanchenjunga', 'Lhotse', 'Annapurna'], 0, 'Sagarmatha stands at 8,848.86 meters.'],
           ['How many provinces are there in Nepal?', ['7', '5', '9', '14'], 0, 'Nepal has 7 provinces under the 2015 Constitution.'],
-          ['Which is the national flower of Nepal?', ['Rhododendron (Lali Gurans)', 'Lotus', 'Marigold', 'Orchid'], 0, 'Rhododendron arboreum is the national flower.']
+          ['Which is the national flower of Nepal?', ['Rhododendron (Lali Gurans)', 'Lotus', 'Marigold', 'Orchid'], 0, 'Rhododendron arboreum is the national flower.'],
+          ['What is the national bird of Nepal?', ['Danphe (Himalayan Monal)', 'Peacock', 'Crane', 'Eagle'], 0, 'Lophophorus impejanus (Danphe) is the national bird.'],
+          ['Which is the largest lake in Nepal?', ['Rara Lake', 'Phewa Lake', 'Tilicho Lake', 'Shey Phoksundo'], 0, 'Rara Lake in Mugu district is the largest lake in Nepal.'],
+          ['Where was Gautama Buddha born?', ['Lumbini', 'Kapilvastu', 'Janakpur', 'Patan'], 0, 'Siddhartha Gautama was born in Lumbini, Rupandehi.'],
+          ['Which river is the longest in Nepal?', ['Karnali', 'Koshi', 'Gandaki', 'Bagmati'], 0, 'Karnali is the longest river in Nepal (~507 km).'],
+          ['How many districts does Nepal have?', ['77', '75', '72', '80'], 0, 'Nepal is divided into 77 administrative districts.'],
+          ['What is the national animal of Nepal?', ['Cow', 'One-horned Rhino', 'Snow Leopard', 'Bengal Tiger'], 0, 'The cow is the national animal of Nepal.'],
+          ['Which is the deepest lake in Nepal?', ['Shey Phoksundo', 'Rara', 'Phewa', 'Gosaikunda'], 0, 'Shey Phoksundo in Dolpa is the deepest lake.'],
+          ['What is the currency of Nepal?', ['Nepalese Rupee (NPR)', 'Taka', 'Ngultrum', 'Baht'], 0, 'The Nepalese Rupee (Rs / NPR) is Nepal’s official currency.'],
+          ['Which national park is famous for the one-horned rhinoceros?', ['Chitwan National Park', 'Sagarmatha NP', 'Rara NP', 'Langtang NP'], 0, 'Chitwan National Park is a UNESCO site famous for rhinos.'],
+          ['Who unified modern Nepal in the 18th century?', ['Prithvi Narayan Shah', 'Tribhuvan Bir Bikram', 'Jung Bahadur Rana', 'Bhimsena Thapa'], 0, 'King Prithvi Narayan Shah unified Nepal.'],
+          ['Which mountain range spans across northern Nepal?', ['The Himalayas', 'The Alps', 'The Andes', 'The Rockies'], 0, 'Eight of the world’s 14 highest peaks are in Nepal’s Himalayas.'],
+          ['What is Nepal’s standard time offset from UTC?', ['UTC+5:45', 'UTC+5:30', 'UTC+6:00', 'UTC+5:00'], 0, 'Nepal Time is unique: 5 hours 45 minutes ahead of UTC.']
         ],
         'Physics': [
           ['What is the SI unit of electric charge?', ['Coulomb', 'Ampere', 'Volt', 'Ohm'], 0, 'Charge is measured in Coulombs (C).'],
           ['According to Newton’s second law, F = ?', ['m × a', 'm / a', 'v / t', 'p × t'], 0, 'Force equals mass times acceleration.'],
           ['What is the speed of light in vacuum?', ['3 × 10⁸ m/s', '3 × 10⁶ m/s', '1.5 × 10⁸ m/s', '3 × 10⁵ m/s'], 0, 'c ≈ 299,792,458 m/s ≈ 3 × 10⁸ m/s.'],
-          ['Which law governs induced EMF in a coil?', ['Faraday’s Law', 'Boyle’s Law', 'Snell’s Law', 'Ohm’s Law'], 0, 'Faraday’s Law states EMF equals rate of change of magnetic flux.']
+          ['Which law governs induced EMF in a coil?', ['Faraday’s Law', 'Boyle’s Law', 'Snell’s Law', 'Ohm’s Law'], 0, 'Faraday’s Law states EMF equals rate of change of magnetic flux.'],
+          ['What is the SI unit of power?', ['Watt', 'Joule', 'Newton', 'Pascal'], 0, '1 Watt = 1 Joule per second.'],
+          ['Which phenomenon explains the bending of light between media?', ['Refraction', 'Diffraction', 'Polarization', 'Dispersion'], 0, 'Refraction occurs due to change in wave speed.'],
+          ['Unit of magnetic flux density is?', ['Tesla', 'Weber', 'Henry', 'Farad'], 0, '1 Tesla = 1 Wb/m².'],
+          ['What is the escape velocity from Earth’s surface (approx)?', ['11.2 km/s', '7.9 km/s', '9.8 km/s', '15.0 km/s'], 0, 'v_e = √(2gR) ≈ 11.2 km/s.'],
+          ['Which lens is used to correct myopia (nearsightedness)?', ['Concave lens', 'Convex lens', 'Cylindrical lens', 'Plano-convex'], 0, 'A diverging concave lens shifts focus onto the retina.'],
+          ['Which rule gives the direction of induced current?', ['Fleming’s Right-Hand Rule', 'Fleming’s Left-Hand Rule', 'Ampere’s Law', 'Pascal’s Law'], 0, 'Right-hand rule gives induced current direction.'],
+          ['SI unit of capacitance is?', ['Farad', 'Henry', 'Ohm', 'Siemens'], 0, 'C = Q/V is measured in Farads.'],
+          ['Sound waves in air are what type of waves?', ['Longitudinal', 'Transverse', 'Electromagnetic', 'Standing only'], 0, 'Air particles vibrate parallel to wave propagation.']
         ],
         'Chemistry': [
           ['What is the pH of pure water at 25°C?', ['7', '1', '14', '5.5'], 0, 'Neutral pure water has pH 7.'],
           ['Which gas is produced when zinc reacts with dilute HCl?', ['Hydrogen', 'Oxygen', 'Nitrogen', 'Carbon Dioxide'], 0, 'Zn + 2HCl → ZnCl₂ + H₂↑.'],
           ['What is the atomic number of Carbon?', ['6', '8', '12', '14'], 0, 'Carbon has 6 protons.'],
-          ['Avogadro’s number is approximately?', ['6.022 × 10²³', '3.14 × 10²³', '9.8 × 10²³', '1.6 × 10⁻¹⁹'], 0, 'One mole contains 6.022 × 10²³ entities.']
+          ['Avogadro’s number is approximately?', ['6.022 × 10²³', '3.14 × 10²³', '9.8 × 10²³', '1.6 × 10⁻¹⁹'], 0, 'One mole contains 6.022 × 10²³ entities.'],
+          ['Which element is the most electronegative?', ['Fluorine', 'Oxygen', 'Chlorine', 'Nitrogen'], 0, 'Fluorine has electronegativity 3.98 on the Pauling scale.'],
+          ['What is the chemical formula of baking soda?', ['NaHCO₃', 'Na₂CO₃', 'CaCO₃', 'NaOH'], 0, 'Sodium bicarbonate is NaHCO₃.'],
+          ['Which bond is formed by sharing electron pairs?', ['Covalent bond', 'Ionic bond', 'Metallic bond', 'Hydrogen bond'], 0, 'Covalent bonds share valence electrons.'],
+          ['What is the oxidation state of oxygen in H₂O₂?', ['-1', '-2', '0', '+1'], 0, 'In peroxides, oxygen has an oxidation state of -1.'],
+          ['Which gas turns limewater milky?', ['CO₂', 'SO₂', 'NH₃', 'H₂'], 0, 'Ca(OH)₂ + CO₂ → CaCO₃↓ + H₂O.'],
+          ['What is the functional group of aldehydes?', ['-CHO', '-COOH', '-OH', '-CO-'], 0, 'Aldehydes contain the terminal formyl group (-CHO).'],
+          ['Which metal is liquid at room temperature?', ['Mercury', 'Sodium', 'Gallium', 'Lead'], 0, 'Mercury (Hg) has melting point -38.8°C.'],
+          ['Which law states PV = nRT?', ['Ideal Gas Law', 'Dalton’s Law', 'Graham’s Law', 'Hess’s Law'], 0, 'The Ideal Gas Equation relates P, V, n, and T.'],
+          ['What is the hybridisation of carbon in methane (CH₄)?', ['sp³', 'sp²', 'sp', 'dsp²'], 0, 'CH₄ is tetrahedral with sp³ hybridisation.'],
+          ['Brass is an alloy of copper and which metal?', ['Zinc', 'Tin', 'Nickel', 'Iron'], 0, 'Brass = Cu + Zn (bronze = Cu + Sn).'],
+          ['Which catalyst is used in the Haber process?', ['Iron (Fe)', 'Platinum', 'V₂O₅', 'Nickel'], 0, 'Finely divided iron catalyzes N₂ + 3H₂ ⇌ 2NH₃.'],
+          ['What is the molar mass of H₂SO₄?', ['98 g/mol', '64 g/mol', '40 g/mol', '106 g/mol'], 0, '2(1) + 32 + 4(16) = 98 g/mol.']
         ],
         'Biology': [
           ['Which organelle is called the powerhouse of the cell?', ['Mitochondria', 'Ribosome', 'Golgi body', 'Lysosome'], 0, 'Mitochondria generates ATP via cellular respiration.'],
           ['Which blood group is the universal donor?', ['O negative', 'AB positive', 'A positive', 'B negative'], 0, 'O− lacks A, B, and Rh antigens.'],
           ['Process by which plants make food using sunlight?', ['Photosynthesis', 'Respiration', 'Transpiration', 'Osmosis'], 0, 'Chlorophyll converts CO₂ and H₂O into glucose.'],
-          ['DNA stands for?', ['Deoxyribonucleic Acid', 'Diribonucleic Acid', 'Dual Nitrogen Acid', 'Dynamic Nuclear Acid'], 0, 'DNA stores genetic instructions.']
+          ['DNA stands for?', ['Deoxyribonucleic Acid', 'Diribonucleic Acid', 'Dual Nitrogen Acid', 'Dynamic Nuclear Acid'], 0, 'DNA stores genetic instructions.'],
+          ['Which organelle is responsible for protein synthesis?', ['Ribosome', 'Nucleolus', 'Vacuole', 'Peroxisome'], 0, 'Ribosomes translate mRNA into polypeptide chains.'],
+          ['What is the functional unit of the kidney?', ['Nephron', 'Neuron', 'Alveolus', 'Sarcomere'], 0, 'Each kidney has roughly 1 million nephrons.'],
+          ['Which vitamin is synthesized in skin under sunlight?', ['Vitamin D', 'Vitamin C', 'Vitamin A', 'Vitamin K'], 0, 'UV-B converts 7-dehydrocholesterol into Vitamin D₃.'],
+          ['Which tissue transports water in vascular plants?', ['Xylem', 'Phloem', 'Parenchyma', 'Collenchyma'], 0, 'Xylem conducts water and dissolved minerals upward.'],
+          ['How many chambers are in a human heart?', ['4', '2', '3', '5'], 0, 'Two atria and two ventricles.'],
+          ['Which hormone regulates blood sugar by lowering it?', ['Insulin', 'Glucagon', 'Adrenaline', 'Thyroxine'], 0, 'Insulin is secreted by pancreatic beta cells.'],
+          ['Meiosis produces how many daughter cells?', ['4 haploid cells', '2 diploid cells', '2 haploid cells', '4 diploid cells'], 0, 'Meiosis halves chromosome number for gametes.'],
+          ['Which gas is released during photosynthesis?', ['Oxygen (O₂)', 'Carbon dioxide', 'Nitrogen', 'Methane'], 0, 'Photolysis of water releases O₂.'],
+          ['Smallest bone in the human body is?', ['Stapes', 'Femur', 'Radius', 'Tibia'], 0, 'Stapes is located in the middle ear.'],
+          ['Enzyme in saliva that digests starch is?', ['Salivary amylase', 'Pepsin', 'Lipase', 'Trypsin'], 0, 'Amylase breaks starch into maltose.'],
+          ['Cell division for somatic growth is called?', ['Mitosis', 'Meiosis', 'Binary fission', 'Budding'], 0, 'Mitosis yields two genetically identical diploid cells.'],
+          ['Which blood cells defend the body against infection?', ['White blood cells (WBC)', 'Red blood cells', 'Platelets', 'Plasma only'], 0, 'Leukocytes provide immune defense.']
         ],
         'Computer Science': [
           ['Which data structure uses LIFO (Last In, First Out)?', ['Stack', 'Queue', 'Array', 'Graph'], 0, 'A stack pops the most recently pushed item.'],
           ['What does SQL stand for?', ['Structured Query Language', 'Simple Quick Logic', 'System Queue Link', 'Standard Query List'], 0, 'SQL manages relational databases.'],
           ['Binary equivalent of decimal 10 is?', ['1010', '1100', '1001', '1110'], 0, '8 + 2 = 10 → 1010 in binary.'],
-          ['In C, which header file is used for printf()?', ['stdio.h', 'math.h', 'string.h', 'stdlib.h'], 0, 'stdio.h stands for Standard Input Output.']
+          ['In C, which header file is used for printf()?', ['stdio.h', 'math.h', 'string.h', 'stdlib.h'], 0, 'stdio.h stands for Standard Input Output.'],
+          ['Which data structure uses FIFO (First In, First Out)?', ['Queue', 'Stack', 'Tree', 'Heap'], 0, 'A queue removes items in arrival order.'],
+          ['What does HTTP stand for?', ['HyperText Transfer Protocol', 'High Transfer Text Port', 'Host Transmission Type', 'Hyperlink Transport Protocol'], 0, 'HTTP powers web page communication.'],
+          ['Which gate returns 1 only when both inputs are 1?', ['AND gate', 'OR gate', 'XOR gate', 'NOR gate'], 0, 'AND outputs HIGH only if all inputs are HIGH.'],
+          ['Primary key in a database table must be?', ['Unique and NOT NULL', 'Duplicate allowed', 'Always text', 'Always a foreign key'], 0, 'Primary keys uniquely identify each row.'],
+          ['Which sorting algorithm has average time O(n log n)?', ['Merge Sort', 'Bubble Sort', 'Selection Sort', 'Insertion Sort'], 0, 'Merge Sort divides and merges in O(n log n).'],
+          ['Hexadecimal base is?', ['16', '8', '2', '10'], 0, 'Hex uses digits 0–9 and A–F.'],
+          ['What is RAM?', ['Volatile primary memory', 'Non-volatile storage', 'Secondary cache', 'Optical disk'], 0, 'RAM loses its data when power is turned off.'],
+          ['Which topology connects all devices to a central switch?', ['Star topology', 'Ring topology', 'Bus topology', 'Mesh only'], 0, 'Star topology uses a central hub or switch.'],
+          ['In OSI model, which layer handles IP routing?', ['Network Layer', 'Transport Layer', 'Physical Layer', 'Application Layer'], 0, 'Layer 3 (Network) handles logical IP addressing and routing.'],
+          ['What is the output of sizeof(char) in C?', ['1 byte', '2 bytes', '4 bytes', '8 bytes'], 0, 'A char is defined as 1 byte in C.'],
+          ['Which keyword creates a constant in JavaScript?', ['const', 'let', 'var', 'static'], 0, 'const prevents variable reassignment.'],
+          ['Which protocol sends email across servers?', ['SMTP', 'POP3', 'FTP', 'SNMP'], 0, 'Simple Mail Transfer Protocol (SMTP) sends email.']
         ],
         'English': [
           ['Choose the synonym of "Ubiquitous":', ['Everywhere', 'Rare', 'Silent', 'Ancient'], 0, 'Ubiquitous means present everywhere.'],
           ['Identify the passive voice of "She writes a letter."', ['A letter is written by her.', 'A letter was written by her.', 'She is writing a letter.', 'A letter wrote her.'], 0, 'Present simple passive uses is/are + V3.'],
           ['Choose the correct preposition: "Good ___ mathematics."', ['at', 'in', 'on', 'with'], 0, 'The idiomatic phrase is "good at".'],
-          ['Antonym of "Benevolent" is:', ['Malevolent', 'Kind', 'Generous', 'Helpful'], 0, 'Malevolent means wishing evil to others.']
+          ['Antonym of "Benevolent" is:', ['Malevolent', 'Kind', 'Generous', 'Helpful'], 0, 'Malevolent means wishing evil to others.'],
+          ['Choose the correctly spelled word:', ['Accommodate', 'Acommodate', 'Accomodate', 'Acomodate'], 0, 'Accommodate has double c and double m.'],
+          ['Identify the figure of speech: "Time is a thief."', ['Metaphor', 'Simile', 'Alliteration', 'Oxymoron'], 0, 'A metaphor makes a direct comparison without like/as.'],
+          ['Choose the correct tag question: "She plays chess, ___?"', ['doesn’t she', 'does she', 'isn’t she', 'didn’t she'], 0, 'Positive present simple statement takes negative tag.'],
+          ['Synonym of "Ephemeral" is:', ['Short-lived', 'Permanent', 'Heavy', 'Loud'], 0, 'Ephemeral means lasting a very short time.'],
+          ['Indirect speech of He said, "I am tired."', ['He said that he was tired.', 'He said that I am tired.', 'He told he is tired.', 'He says he was tired.'], 0, 'Tense shifts back from present to past in reported speech.'],
+          ['Choose the right article: "She is ___ honest student."', ['an', 'a', 'the', 'no article'], 0, 'Honest begins with a vowel sound (/ɒ/).'],
+          ['Antonym of "Diligent" is:', ['Lazy', 'Hardworking', 'Careful', 'Focused'], 0, 'Diligent means showing steady, earnest effort.'],
+          ['Complete: "If I ___ you, I would study earlier."', ['were', 'am', 'was', 'be'], 0, 'Second conditional uses "were" for all subjects.'],
+          ['One-word substitute for "a person who loves books":', ['Bibliophile', 'Optimist', 'Altruist', 'Polyglot'], 0, 'Biblio = book, phile = lover.'],
+          ['Correct preposition: "Abide ___ the rules."', ['by', 'to', 'with', 'in'], 0, '"Abide by" means to obey or follow.'],
+          ['Synonym of "Pragmatic" is:', ['Practical', 'Dreamy', 'Reckless', 'Stubborn'], 0, 'Pragmatic focuses on realistic, practical solutions.'],
+          ['Plural of "Criterion" is:', ['Criteria', 'Criterions', 'Criterium', 'Criterion'], 0, 'Criterion is Greek-origin with irregular plural criteria.']
         ],
         'Mathematics': [
           ['Derivative of sin(x) with respect to x is?', ['cos(x)', '-cos(x)', 'tan(x)', '-sin(x)'], 0, 'd/dx(sin x) = cos x.'],
           ['Value of sin²θ + cos²θ is?', ['1', '0', '2', 'tan θ'], 0, 'Fundamental Pythagorean identity.'],
           ['Integral of 1/x dx is?', ['ln|x| + C', 'x²/2 + C', 'e^x + C', '1/x² + C'], 0, 'The antiderivative of 1/x is ln|x| + C.'],
-          ['Determinant of a 2×2 identity matrix is?', ['1', '0', '2', '-1'], 0, '1×1 - 0×0 = 1.']
+          ['Determinant of a 2×2 identity matrix is?', ['1', '0', '2', '-1'], 0, '1×1 - 0×0 = 1.'],
+          ['Derivative of e^x with respect to x is?', ['e^x', 'x e^(x-1)', 'ln(x)', '1/x'], 0, 'The exponential function is its own derivative.'],
+          ['Sum of interior angles of a triangle is?', ['180°', '90°', '360°', '270°'], 0, 'All Euclidean triangles sum to 180°.'],
+          ['Value of log₁₀(1000) is?', ['3', '2', '10', '100'], 0, '10³ = 1000.'],
+          ['Number of permutations of 4 distinct objects is?', ['24', '16', '12', '8'], 0, '4! = 4 × 3 × 2 × 1 = 24.']
         ]
       };
 
       const base = seedData[subject] || seedData['General Knowledge'];
-      for (let i = 0; i < 100; i++) {
-        if (subject === 'Mathematics' && i >= base.length) {
-          const a = (i % 12) + 2;
-          const b = (i % 9) + 3;
-          const ans = a * b + b;
-          bank.push({
-            q: `[${grade} · Q${i + 1}] If f(x) = ${a}x + ${b}, what is f(${b})?`,
-            opts: [String(ans), String(ans + a), String(ans - b), String(a + b)],
-            correct: 0,
-            exp: `Substitute x = ${b}: ${a}(${b}) + ${b} = ${ans}.`
-          });
-        } else if (subject === 'Physics' && i >= base.length) {
-          const m = (i % 10) + 2;
-          const a = (i % 6) + 2;
-          bank.push({
-            q: `[${grade} · Q${i + 1}] A body of mass ${m} kg accelerates at ${a} m/s². What is the net force?`,
-            opts: [`${m * a} N`, `${m + a} N`, `${m * a * 2} N`, `${Math.max(1, m - a)} N`],
-            correct: 0,
-            exp: `Using F = m × a = ${m} × ${a} = ${m * a} N.`
-          });
-        } else {
-          const item = base[i % base.length];
-          bank.push({
-            q: `[${grade} · Q${i + 1}] ${item[0]}`,
-            opts: [...item[1]],
-            correct: item[2],
-            exp: item[3]
-          });
+      const shuffle = (arr) => arr.map((v, i) => ({ v, r: Math.sin((i + 1) * 997.3) }))
+        .sort((a, b) => a.r - b.r).map(x => x.v);
+
+      if (subject === 'Mathematics') {
+        for (let i = 0; i < base.length; i++) {
+          const item = base[i];
+          bank.push({ q: `[${grade} · Q${i + 1}] ${item[0]}`, opts: [...item[1]], correct: item[2], exp: item[3] });
         }
+        for (let i = base.length; i < 40; i++) {
+          const a = (i % 9) + 2;
+          const b = (i % 7) + 3;
+          const mode = i % 3;
+          if (mode === 0) {
+            const ans = a * b + b;
+            bank.push({ q: `[${grade} · Q${i + 1}] If f(x) = ${a}x + ${b}, what is f(${b})?`, opts: [String(ans), String(ans + a), String(ans - b), String(a + b)], correct: 0, exp: `f(${b}) = ${a}(${b}) + ${b} = ${ans}.` });
+          } else if (mode === 1) {
+            const ans = 2 * a;
+            bank.push({ q: `[${grade} · Q${i + 1}] Find the derivative of f(x) = ${a}x² + ${b} at x = 1.`, opts: [String(ans), String(a), String(ans + b), String(a * 2 + 1)], correct: 0, exp: `f'(x) = ${2 * a}x, so f'(1) = ${ans}.` });
+          } else {
+            const ans = a * a - b;
+            bank.push({ q: `[${grade} · Q${i + 1}] Evaluate ${a}² − ${b}.`, opts: [String(ans), String(ans + 2), String(a * 2 - b), String(ans - 3)], correct: 0, exp: `${a}² − ${b} = ${a * a} − ${b} = ${ans}.` });
+          }
+        }
+        return bank;
       }
-      return bank;
+
+      if (subject === 'Physics') {
+        for (let i = 0; i < base.length; i++) {
+          const item = base[i];
+          bank.push({ q: `[${grade} · Q${i + 1}] ${item[0]}`, opts: [...item[1]], correct: item[2], exp: item[3] });
+        }
+        for (let i = base.length; i < 40; i++) {
+          const m = (i % 8) + 2;
+          const a = (i % 5) + 2;
+          const mode = i % 3;
+          if (mode === 0) {
+            bank.push({ q: `[${grade} · Q${i + 1}] A body of mass ${m} kg accelerates at ${a} m/s². What is the net force?`, opts: [`${m * a} N`, `${m + a} N`, `${m * a * 2} N`, `${Math.max(1, m - a)} N`], correct: 0, exp: `F = m × a = ${m} × ${a} = ${m * a} N.` });
+          } else if (mode === 1) {
+            const v = a + 2;
+            const ke = 0.5 * m * v * v;
+            bank.push({ q: `[${grade} · Q${i + 1}] What is the kinetic energy of a ${m} kg mass moving at ${v} m/s?`, opts: [`${ke} J`, `${m * v} J`, `${ke * 2} J`, `${m + v} J`], correct: 0, exp: `KE = ½mv² = 0.5 × ${m} × ${v}² = ${ke} J.` });
+          } else {
+            const r = (i % 6) + 2;
+            const v = r * a;
+            bank.push({ q: `[${grade} · Q${i + 1}] If voltage is ${v} V across a ${r} Ω resistor, find the current.`, opts: [`${a} A`, `${v + r} A`, `${v * r} A`, `${Math.max(1, a - 1)} A`], correct: 0, exp: `By Ohm’s Law, I = V / R = ${v} / ${r} = ${a} A.` });
+          }
+        }
+        return bank;
+      }
+
+      // Unique questions only (no artificial 4-question repetition loop)
+      const ordered = shuffle(base);
+      return ordered.map((item, i) => ({
+        q: `[${grade} · Q${i + 1}] ${item[0]}`,
+        opts: [...item[1]],
+        correct: item[2],
+        exp: item[3]
+      }));
     }
 
     let quizState = { questions: [], index: 0, score: 0, streak: 0, answered: false, subject: '' };
@@ -2266,27 +2672,51 @@
         this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 200);
         this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
         this.renderer.setSize(w, h);
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.updatePixelRatio();
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         this.container.appendChild(this.renderer.domElement);
 
-        // Orbit controls state
+        // Orbit controls state + smart auto-rotate pause
         this.theta = Math.PI / 4;
         this.phi = 0.92;
         this.radius = 23;
         this.dragging = false;
         this.lastX = 0;
         this.lastY = 0;
+        this.lastInteractTime = 0;
+
+        // Animation state
+        this.clock = 0;
+        this.lightingMode = 'day';
+        this.windowMaterials = [];
+        this.clouds = [];
+        this.milestoneGroups = {};
+        this.unlockedMilestones = new Set();
+        this.popAnims = [];
+        this.initializedBuildings = false;
+
+        // Wrap island & city together for gentle floating bob
+        this.islandRoot = new THREE.Group();
+        this.scene.add(this.islandRoot);
 
         this.buildLights();
         this.buildIslandBase();
+        this.buildClouds();
+
         this.cityGroup = new THREE.Group();
-        this.scene.add(this.cityGroup);
+        this.islandRoot.add(this.cityGroup);
+
         this.updateBuildings(state.exp);
+        this.initializedBuildings = true;
         this.updateCamera();
         this.bindEvents();
         this.animate();
+      }
+
+      updatePixelRatio() {
+        const cap = window.innerWidth < 768 ? 1.5 : 2;
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
       }
 
       buildLights() {
@@ -2308,6 +2738,14 @@
       }
 
       setLighting(mode) {
+        this.lightingMode = mode;
+        const glow = mode === 'night' ? 0.95 : (mode === 'sunset' ? 0.55 : 0.0);
+        const glowColor = mode === 'sunset' ? 0xffa94d : 0xffd166;
+        this.windowMaterials.forEach(mat => {
+          mat.emissive.setHex(glowColor);
+          mat.emissiveIntensity = glow;
+        });
+
         if (mode === 'day') {
           this.scene.background.set(0x7dd3fc);
           this.scene.fog.color.set(0x7dd3fc);
@@ -2333,32 +2771,61 @@
       }
 
       buildIslandBase() {
-        // Grass top board
-        const grassGeo = new THREE.BoxGeometry(16, 0.8, 16);
-        const grassMat = new THREE.MeshStandardMaterial({ color: 0x3b7a4f, roughness: 0.92, metalness: 0.02 });
-        const grass = new THREE.Mesh(grassGeo, grassMat);
+        const grass = new THREE.Mesh(
+          new THREE.BoxGeometry(16, 0.8, 16),
+          new THREE.MeshStandardMaterial({ color: 0x3b7a4f, roughness: 0.92, metalness: 0.02 })
+        );
         grass.position.y = -0.4;
         grass.receiveShadow = true;
-        this.scene.add(grass);
+        this.islandRoot.add(grass);
 
-        // Layered soil cross-section
         const soil = new THREE.Mesh(
           new THREE.BoxGeometry(15.6, 1.4, 15.6),
           new THREE.MeshStandardMaterial({ color: 0x6b4f3a, roughness: 0.95 })
         );
         soil.position.y = -1.5;
-        this.scene.add(soil);
+        this.islandRoot.add(soil);
 
-        // Bedrock base
         const rock = new THREE.Mesh(
           new THREE.BoxGeometry(14.8, 1.2, 14.8),
           new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 })
         );
         rock.position.y = -2.8;
-        this.scene.add(rock);
+        this.islandRoot.add(rock);
       }
 
-      addBox(w, h, d, color, x, y, z, metal = 0.05, rough = 0.8) {
+      buildClouds() {
+        const cloudMat = new THREE.MeshStandardMaterial({
+          color: 0xf8f5ef,
+          roughness: 0.95,
+          metalness: 0,
+          transparent: true,
+          opacity: 0.86
+        });
+        const configs = [
+          { x: -12, y: 7.5, z: -8, s: 1.0, speed: 0.24 },
+          { x: 10, y: 8.8, z: -11, s: 1.25, speed: 0.17 },
+          { x: -4, y: 9.2, z: 10, s: 0.9, speed: 0.21 },
+          { x: 13, y: 6.8, z: 6, s: 1.05, speed: 0.28 },
+          { x: 2, y: 10.4, z: -1, s: 0.8, speed: 0.14 }
+        ];
+        configs.forEach(c => {
+          const g = new THREE.Group();
+          const b1 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.7, 1.6), cloudMat);
+          const b2 = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.65, 1.3), cloudMat);
+          b2.position.set(0.55, 0.5, 0.1);
+          const b3 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 1.2), cloudMat);
+          b3.position.set(-0.7, 0.35, -0.1);
+          g.add(b1, b2, b3);
+          g.scale.setScalar(c.s);
+          g.position.set(c.x, c.y, c.z);
+          g.userData = { speed: c.speed, baseY: c.y };
+          this.clouds.push(g);
+          this.scene.add(g);
+        });
+      }
+
+      addBox(target, w, h, d, color, x, y, z, metal = 0.05, rough = 0.8) {
         const mesh = new THREE.Mesh(
           new THREE.BoxGeometry(w, h, d),
           new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough })
@@ -2366,97 +2833,129 @@
         mesh.position.set(x, y, z);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        this.cityGroup.add(mesh);
+        target.add(mesh);
         return mesh;
       }
 
-      addTree(x, z, scale = 1) {
-        this.addBox(0.22 * scale, 0.9 * scale, 0.22 * scale, 0x5c4033, x, 0.45 * scale, z);
+      addWindowBox(target, w, h, d, x, y, z, baseColor = 0x38bdf8) {
+        const glow = this.lightingMode === 'night' ? 0.95 : (this.lightingMode === 'sunset' ? 0.55 : 0.0);
+        const glowColor = this.lightingMode === 'sunset' ? 0xffa94d : 0xffd166;
+        const mat = new THREE.MeshStandardMaterial({
+          color: baseColor,
+          metalness: 0.6,
+          roughness: 0.18,
+          emissive: new THREE.Color(glowColor),
+          emissiveIntensity: glow
+        });
+        this.windowMaterials.push(mat);
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(x, y, z);
+        target.add(mesh);
+        return mesh;
+      }
+
+      addTree(target, x, z, scale = 1) {
+        this.addBox(target, 0.22 * scale, 0.9 * scale, 0.22 * scale, 0x5c4033, x, 0.45 * scale, z);
         const crown = new THREE.Mesh(
           new THREE.DodecahedronGeometry(0.65 * scale, 0),
           new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.88 })
         );
         crown.position.set(x, 1.15 * scale, z);
         crown.castShadow = true;
-        this.cityGroup.add(crown);
+        target.add(crown);
       }
 
-      addHouse(x, z, wallColor = 0xd6d3d1) {
-        this.addBox(2.4, 0.2, 2.2, 0x64748b, x, 0.1, z); // Foundation
-        this.addBox(2.1, 1.4, 1.9, wallColor, x, 0.9, z); // Main body
-        this.addBox(2.3, 0.18, 2.1, 0x334155, x, 1.68, z); // Parapet roof
-        this.addBox(0.5, 0.75, 0.1, 0x475569, x, 0.55, z + 0.93); // Door
-        // Recessed glass windows
-        this.addBox(0.45, 0.45, 0.08, 0x38bdf8, x - 0.55, 1.05, z + 0.94, 0.6, 0.2);
-        this.addBox(0.45, 0.45, 0.08, 0x38bdf8, x + 0.55, 1.05, z + 0.94, 0.6, 0.2);
+      addHouse(target, x, z, wallColor = 0xd6d3d1) {
+        this.addBox(target, 2.4, 0.2, 2.2, 0x64748b, x, 0.1, z);
+        this.addBox(target, 2.1, 1.4, 1.9, wallColor, x, 0.9, z);
+        this.addBox(target, 2.3, 0.18, 2.1, 0x334155, x, 1.68, z);
+        this.addBox(target, 0.5, 0.75, 0.1, 0x475569, x, 0.55, z + 0.93);
+        this.addWindowBox(target, 0.45, 0.45, 0.08, x - 0.55, 1.05, z + 0.94);
+        this.addWindowBox(target, 0.45, 0.45, 0.08, x + 0.55, 1.05, z + 0.94);
+        this.addWindowBox(target, 0.45, 0.45, 0.08, x - 0.55, 1.05, z - 0.94);
+        this.addWindowBox(target, 0.45, 0.45, 0.08, x + 0.55, 1.05, z - 0.94);
+      }
+
+      makeMilestoneGroup(key, exp, threshold, builder) {
+        if (exp < threshold) return;
+        const g = new THREE.Group();
+        builder(g);
+        this.cityGroup.add(g);
+        if (this.initializedBuildings && !this.unlockedMilestones.has(key)) {
+          g.scale.set(0.01, 0.01, 0.01);
+          this.popAnims.push({ group: g, t: 0 });
+        }
+        this.unlockedMilestones.add(key);
       }
 
       updateBuildings(exp) {
         while (this.cityGroup.children.length) {
           this.cityGroup.remove(this.cityGroup.children[0]);
         }
+        this.windowMaterials = [];
+        this.popAnims = [];
 
-        // Starter survey stakes (always present)
+        // Starter survey stakes & trees
+        const starter = new THREE.Group();
         [[-2.5, -2.5], [2.5, -2.5], [-2.5, 2.5], [2.5, 2.5]].forEach(([x, z]) => {
-          this.addBox(0.12, 0.5, 0.12, 0xf59e0b, x, 0.25, z);
+          this.addBox(starter, 0.12, 0.5, 0.12, 0xf59e0b, x, 0.25, z);
         });
-        this.addTree(-6.2, -5.8, 1.1);
-        this.addTree(6.2, -6.0, 0.9);
+        this.addTree(starter, -6.2, -5.8, 1.1);
+        this.addTree(starter, 6.2, -6.0, 0.9);
+        this.cityGroup.add(starter);
 
-        // 100 EXP: First Residential House
-        if (exp >= 100) {
-          this.addHouse(-4.2, -3.5, 0xe7e5e4);
-        }
+        this.makeMilestoneGroup('m100', exp, 100, (g) => {
+          this.addHouse(g, -4.2, -3.5, 0xe7e5e4);
+        });
 
-        // 250 EXP: Asphalt Road + Crosswalks + 2nd House
-        if (exp >= 250) {
-          this.addBox(15.8, 0.08, 2.2, 0x1e293b, 0, 0.04, 0); // Horizontal road
+        this.makeMilestoneGroup('m250', exp, 250, (g) => {
+          this.addBox(g, 15.8, 0.08, 2.2, 0x1e293b, 0, 0.04, 0);
           for (let i = -6; i <= 6; i += 2) {
-            this.addBox(0.9, 0.09, 0.12, 0xe2e8f0, i, 0.05, 0); // Dashed lane
+            this.addBox(g, 0.9, 0.09, 0.12, 0xe2e8f0, i, 0.05, 0);
           }
-          this.addHouse(-4.2, 3.6, 0xcbd5e1);
-        }
+          this.addHouse(g, -4.2, 3.6, 0xcbd5e1);
+        });
 
-        // 450 EXP: Community Park
-        if (exp >= 450) {
-          this.addBox(4.2, 0.09, 4.2, 0x4ade80, 4.2, 0.045, 4.0, 0, 0.95);
-          this.addBox(1.1, 0.2, 0.35, 0x78350f, 3.6, 0.2, 3.8); // Bench
-          this.addTree(5.2, 3.1, 1.2);
-          this.addTree(5.4, 5.1, 0.95);
-          this.addTree(3.0, 5.2, 1.0);
-        }
+        this.makeMilestoneGroup('m450', exp, 450, (g) => {
+          this.addBox(g, 4.2, 0.09, 4.2, 0x4ade80, 4.2, 0.045, 4.0, 0, 0.95);
+          this.addBox(g, 1.1, 0.2, 0.35, 0x78350f, 3.6, 0.2, 3.8);
+          this.addTree(g, 5.2, 3.1, 1.2);
+          this.addTree(g, 5.4, 5.1, 0.95);
+          this.addTree(g, 3.0, 5.2, 1.0);
+        });
 
-        // 700 EXP: Multi-story Apartment Building
-        if (exp >= 700) {
-          this.addBox(2.9, 4.2, 2.6, 0x94a3b8, -0.5, 2.1, -4.0);
+        this.makeMilestoneGroup('m700', exp, 700, (g) => {
+          this.addBox(g, 2.9, 4.2, 2.6, 0x94a3b8, -0.5, 2.1, -4.0);
           for (let f = 0; f < 3; f++) {
-            this.addBox(2.2, 0.45, 0.08, 0x38bdf8, -0.5, 1.2 + f * 1.15, -2.68, 0.65, 0.18);
+            this.addWindowBox(g, 2.2, 0.45, 0.08, -0.5, 1.2 + f * 1.15, -2.68);
+            this.addWindowBox(g, 2.2, 0.45, 0.08, -0.5, 1.2 + f * 1.15, -5.32);
           }
-          this.addBox(0.9, 0.45, 0.8, 0x475569, -0.8, 4.4, -4.0); // Rooftop HVAC
-        }
+          this.addBox(g, 0.9, 0.45, 0.8, 0x475569, -0.8, 4.4, -4.0);
+        });
 
-        // 1000 EXP: Realistic Hospital
-        if (exp >= 1000) {
-          this.addBox(4.2, 3.8, 3.0, 0xf8fafc, 4.2, 1.9, -4.0);
-          this.addBox(3.6, 2.4, 0.1, 0x0ea5e9, 4.2, 2.1, -2.48, 0.7, 0.15); // Glass atrium
-          // Medical cross on roof
-          this.addBox(1.2, 0.12, 0.35, 0xef4444, 4.2, 3.86, -4.0);
-          this.addBox(0.35, 0.12, 1.2, 0xef4444, 4.2, 3.86, -4.0);
-        }
+        this.makeMilestoneGroup('m1000', exp, 1000, (g) => {
+          this.addBox(g, 4.2, 3.8, 3.0, 0xf8fafc, 4.2, 1.9, -4.0);
+          this.addWindowBox(g, 3.6, 2.4, 0.1, 4.2, 2.1, -2.48, 0x0ea5e9);
+          this.addBox(g, 1.2, 0.12, 0.35, 0xef4444, 4.2, 3.86, -4.0);
+          this.addBox(g, 0.35, 0.12, 1.2, 0xef4444, 4.2, 3.86, -4.0);
+        });
 
-        // 1400 EXP: Financial Bank Tower
-        if (exp >= 1400) {
-          this.addBox(2.6, 6.2, 2.6, 0x1e3a8a, -0.4, 3.1, 4.1, 0.65, 0.2);
-          this.addBox(2.7, 0.25, 2.7, 0x94a3b8, -0.4, 6.25, 4.1);
-          this.addBox(2.2, 0.8, 0.4, 0xe2e8f0, -0.4, 0.4, 2.75); // Colonnade entrance
-        }
+        this.makeMilestoneGroup('m1400', exp, 1400, (g) => {
+          this.addBox(g, 2.6, 6.2, 2.6, 0x1e3a8a, -0.4, 3.1, 4.1, 0.65, 0.2);
+          this.addBox(g, 2.7, 0.25, 2.7, 0x94a3b8, -0.4, 6.25, 4.1);
+          this.addBox(g, 2.2, 0.8, 0.4, 0xe2e8f0, -0.4, 0.4, 2.75);
+          for (let f = 0; f < 4; f++) {
+            this.addWindowBox(g, 1.9, 0.42, 0.08, -0.4, 1.5 + f * 1.15, 5.42, 0x60a5fa);
+            this.addWindowBox(g, 1.9, 0.42, 0.08, -0.4, 1.5 + f * 1.15, 2.78, 0x60a5fa);
+          }
+        });
 
-        // 1900+ EXP: University Library & Solar Microgrid
-        if (exp >= 1900) {
-          this.addBox(3.8, 2.6, 2.8, 0x475569, -5.0, 1.3, -0.0);
-          this.addBox(1.4, 0.1, 1.1, 0x0284c7, -5.0, 2.75, -0.6, 0.8, 0.15); // Solar panel
-          this.addBox(1.4, 0.1, 1.1, 0x0284c7, -5.0, 2.75, 0.6, 0.8, 0.15);
-        }
+        this.makeMilestoneGroup('m1900', exp, 1900, (g) => {
+          this.addBox(g, 3.8, 2.6, 2.8, 0x475569, -5.0, 1.3, 0.0);
+          this.addWindowBox(g, 2.8, 1.0, 0.08, -5.0, 1.4, 1.42, 0x7dd3fc);
+          this.addBox(g, 1.4, 0.1, 1.1, 0x0284c7, -5.0, 2.75, -0.6, 0.8, 0.15);
+          this.addBox(g, 1.4, 0.1, 1.1, 0x0284c7, -5.0, 2.75, 0.6, 0.8, 0.15);
+        });
       }
 
       updateCamera() {
@@ -2469,7 +2968,8 @@
 
       bindEvents() {
         const el = this.renderer.domElement;
-        const down = (x, y) => { this.dragging = true; this.lastX = x; this.lastY = y; };
+        const markInteract = () => { this.lastInteractTime = performance.now(); };
+        const down = (x, y) => { this.dragging = true; this.lastX = x; this.lastY = y; markInteract(); };
         const move = (x, y) => {
           if (!this.dragging) return;
           const dx = x - this.lastX;
@@ -2478,9 +2978,10 @@
           this.lastY = y;
           this.theta -= dx * 0.008;
           this.phi = Math.max(0.32, Math.min(1.42, this.phi - dy * 0.008));
+          markInteract();
           this.updateCamera();
         };
-        const up = () => { this.dragging = false; };
+        const up = () => { this.dragging = false; markInteract(); };
 
         el.addEventListener('mousedown', e => down(e.clientX, e.clientY));
         window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
@@ -2497,6 +2998,7 @@
         el.addEventListener('wheel', e => {
           e.preventDefault();
           this.radius = Math.max(12, Math.min(36, this.radius + e.deltaY * 0.015));
+          markInteract();
           this.updateCamera();
         }, { passive: false });
 
@@ -2510,16 +3012,51 @@
         if (w > 0 && h > 0) {
           this.camera.aspect = w / h;
           this.camera.updateProjectionMatrix();
+          this.updatePixelRatio();
           this.renderer.setSize(w, h);
         }
       }
 
       animate() {
         requestAnimationFrame(() => this.animate());
-        if (!this.dragging) {
-          this.theta += 0.0016;
+        this.clock += 0.016;
+
+        // 1. Gentle floating island bob
+        if (this.islandRoot) {
+          this.islandRoot.position.y = Math.sin(this.clock * 0.8) * 0.22;
+        }
+
+        // 2. Drifting low-poly clouds
+        for (const c of this.clouds) {
+          c.position.x += c.userData.speed * 0.03;
+          c.position.y = c.userData.baseY + Math.sin(this.clock * 0.6 + c.position.z) * 0.14;
+          if (c.position.x > 18) c.position.x = -18;
+        }
+
+        // 3. Building pop-in scale bounce on milestone unlock
+        if (this.popAnims.length) {
+          for (let i = this.popAnims.length - 1; i >= 0; i--) {
+            const p = this.popAnims[i];
+            p.t = Math.min(1, p.t + 0.045);
+            const c1 = 1.70158;
+            const c3 = c1 + 1;
+            const ease = 1 + c3 * Math.pow(p.t - 1, 3) + c1 * Math.pow(p.t - 1, 2);
+            const s = Math.max(0.01, ease);
+            p.group.scale.set(s, s, s);
+            if (p.t >= 1) {
+              p.group.scale.set(1, 1, 1);
+              this.popAnims.splice(i, 1);
+            }
+          }
+        }
+
+        // 4. Smart auto-rotate (pauses 3 seconds after user drag/touch/wheel)
+        const idleMs = performance.now() - this.lastInteractTime;
+        if (!this.dragging && idleMs > 3000) {
+          this.theta += 0.0014;
           this.updateCamera();
         }
+
         this.renderer.render(this.scene, this.camera);
       }
     }
@@ -2571,9 +3108,9 @@
     <span id="scout-fab-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
   </button>
 
-  <aside id="scout-drawer" class="scout-drawer glass-strong shadow-2xl border border-indigo-500/30" role="dialog" aria-label="Scout Coach AI Assistant" aria-hidden="true">
+  <aside id="scout-drawer" class="scout-drawer white-chat-shell" role="dialog" aria-label="Scout Coach AI Assistant" aria-hidden="true">
     <!-- Header -->
-    <div class="px-4 py-3.5 border-b border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-2 bg-gradient-to-r from-indigo-600/15 via-violet-600/10 to-cyan-500/15">
+    <div class="white-chat-header px-4 py-3.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 text-white flex items-center justify-center shrink-0 shadow-md">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -2622,7 +3159,7 @@
     </div>
 
     <!-- Chat Messages -->
-    <div id="scout-feed" class="flex-1 overflow-y-auto p-4 space-y-3" aria-live="polite"></div>
+    <div id="scout-feed" class="white-chat-feed flex-1 overflow-y-auto p-4 space-y-3" aria-live="polite"></div>
 
     <!-- Quick Prompt Chips -->
     <div class="px-3 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
@@ -2633,8 +3170,8 @@
     </div>
 
     <!-- Composer -->
-    <form id="scout-form" class="p-3 border-t border-slate-200/70 dark:border-slate-700/70 flex items-end gap-2 bg-white/50 dark:bg-slate-950/50">
-      <textarea id="scout-input" rows="1" maxlength="2000" placeholder="Ask Scout Coach..." class="flex-1 min-w-0 max-h-28 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300/70 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+    <form id="scout-form" class="white-chat-composer p-3 flex items-end gap-2">
+      <textarea id="scout-input" rows="1" maxlength="4000" placeholder="नेपाली / English मा लेख्नुहोस्... 😊" class="white-chat-input flex-1 min-w-0 max-h-28 px-3.5 py-2 rounded-xl text-xs sm:text-sm resize-none"></textarea>
       <button type="submit" id="scout-send-btn" class="px-4 py-2 rounded-xl grad-btn text-xs sm:text-sm font-semibold shrink-0 disabled:opacity-50">Send</button>
     </form>
   </aside>
@@ -2935,7 +3472,7 @@
         const { data: { session } } = await sb.auth.getSession();
         if (!session) throw new Error("Your Supabase session ended. Please sign in again.");
         const stop = new AbortController();
-        const timer = setTimeout(() => stop.abort(), 20000);
+        const timer = setTimeout(() => stop.abort(), 46000);
         let res, out;
         try {
           res = await fetch(SCOUT_FUNCTION_URL, {
@@ -2952,7 +3489,7 @@
         } catch (err) {
           throw new Error(
             err && err.name === "AbortError"
-              ? "Scout timed out (over 20s). Please try a shorter prompt or try again."
+              ? "Scout timed out (over 45s). Please try a shorter prompt or try again."
               : "Could not reach the Scout server. Check your internet, ALLOWED_ORIGIN secret, and that scout-chat is deployed."
           );
         } finally {
@@ -2973,7 +3510,7 @@
         const turns = [];
         const receipts = [];
         const finish = (text) => {
-          const body = String(text || "").replace(/^\s*[✓✔✅✗].*$/gm, "").replace(/\*\*/g, "").replace(/\n{3,}/g, "\n\n").trim();
+          const body = String(text || "").replace(/^\s*[✓✔✅✗].*$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
           return [body || (receipts.length ? "Here's the result:" : "Sorry, I didn't get an answer. Please try again."), ...receipts].join("\n");
         };
         for (let round = 0; round < 4; round++) {
@@ -3065,11 +3602,15 @@
         }
         messages.forEach((m) => {
           const b = document.createElement("div");
-          const isUser = m.role === "user";
-          b.className = isUser
-            ? "self-end ml-auto max-w-[86%] px-3.5 py-2.5 rounded-2xl rounded-br-md grad-btn text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words shadow-sm"
-            : "self-start max-w-[88%] px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-slate-200/80 dark:bg-slate-800/90 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words";
-          b.textContent = m.content;
+          if (m.role === "user") {
+            b.className = "chat-bubble-user";
+            b.textContent = m.content;
+          } else {
+            b.className = "chat-bubble-ai chat-md";
+            b.innerHTML = (typeof window.__renderChatMarkdown === "function")
+              ? window.__renderChatMarkdown(m.content)
+              : m.content.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+          }
           feed.appendChild(b);
         });
         feed.scrollTop = feed.scrollHeight;
@@ -3307,5 +3848,434 @@
       }
     })();
   </script>
+
+  <script>
+    window.__renderChatMarkdown = function (raw) {
+      const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      let text = esc(raw).replace(/\r\n/g, "\n");
+      text = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => `<pre><code>${code.trim()}</code></pre>`);
+      const lines = text.split("\n");
+      let out = "", inUl = false, inOl = false;
+      const closeLists = () => { if (inUl) { out += "</ul>"; inUl = false; } if (inOl) { out += "</ol>"; inOl = false; } };
+      const inline = (s) => s
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|\s)\*([^*\n]+)\*/g, "$1<em>$2</em>");
+      for (const line of lines) {
+        const t = line.trim();
+        if (!t) { closeLists(); continue; }
+        if (t.startsWith("<pre>") || t.endsWith("</pre>")) { closeLists(); out += t; continue; }
+        if (/^###\s+/.test(t)) { closeLists(); out += `<h3>${inline(t.replace(/^###\s+/, ""))}</h3>`; continue; }
+        if (/^##\s+/.test(t)) { closeLists(); out += `<h3>${inline(t.replace(/^##\s+/, ""))}</h3>`; continue; }
+        if (/^####\s+/.test(t)) { closeLists(); out += `<h4>${inline(t.replace(/^####\s+/, ""))}</h4>`; continue; }
+        if (/^[-•*]\s+/.test(t)) {
+          if (inOl) { out += "</ol>"; inOl = false; }
+          if (!inUl) { out += "<ul>"; inUl = true; }
+          out += `<li>${inline(t.replace(/^[-•*]\s+/, ""))}</li>`;
+          continue;
+        }
+        if (/^\d+\.\s+/.test(t)) {
+          if (inUl) { out += "</ul>"; inUl = false; }
+          if (!inOl) { out += "<ol>"; inOl = true; }
+          out += `<li>${inline(t.replace(/^\d+\.\s+/, ""))}</li>`;
+          continue;
+        }
+        closeLists();
+        out += `<p>${inline(t)}</p>`;
+      }
+      closeLists();
+      return out || `<p>${inline(text)}</p>`;
+    };
+  </script>
+
+  <script>
+    (function () {
+      'use strict';
+      const SUPABASE_URL = "https://fkifktrbllqpflhaslrd.supabase.co";
+      const SUPABASE_ANON_KEY = "sb_publishable_Oqz1G4FlvT_enkiOGYFM0g_y9qk-qUk";
+      const ULTRA_FUNCTION_URL = "https://fkifktrbllqpflhaslrd.supabase.co/functions/v1/scout-chat";
+      const ULTRA_LOCAL_KEY = "scout_coach_ultra_v4_library";
+
+      const sb = (typeof window.supabase !== "undefined" && SUPABASE_URL.startsWith("https://"))
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false }
+          })
+        : null;
+
+      // Clean storage helpers — easy swap point for Supabase `studio_artifacts` later
+      function loadUltraLibrary() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(ULTRA_LOCAL_KEY) || "[]");
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+      function saveUltraLibrary(items) {
+        try {
+          localStorage.setItem(ULTRA_LOCAL_KEY, JSON.stringify((items || []).slice(0, 35)));
+        } catch {}
+      }
+
+      let library = loadUltraLibrary();
+
+      let activeArtifact = null;
+      let fcIndex = 0, fcFlipped = false, fcMastered = new Set(), fcAnimating = false;
+      let qIndex = 0, qScore = 0, qAnswered = false;
+
+      const $id = (x) => document.getElementById(x);
+      const esc = (s) => String(s || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+      // Free 4K DSLR realistic image URL helper (Pollinations, zero API key)
+      function getHDImageUrl(prompt, seed = 1) {
+        const clean = String(prompt || "educational concept studio photography").slice(0, 240);
+        return `https://image.pollinations.ai/prompt/${encodeURIComponent(clean + ", ultra realistic 4k dslr photography, crisp natural lighting, high resolution, zero text")}?width=1280&height=720&nologo=true&enhance=true&seed=${seed}`;
+      }
+
+      async function getSession() {
+        if (!sb) return null;
+        try { const { data: { session } } = await sb.auth.getSession(); return session || null; } catch { return null; }
+      }
+
+      window.__studioInitView = async () => {
+        const sel = $id("studio-note-import");
+        if (sel && typeof state !== "undefined" && Array.isArray(state.notes)) {
+          sel.innerHTML = '<option value="">— Import from saved Notes —</option>' +
+            state.notes.map(n => `<option value="${esc(n.id)}">${esc(n.title)} (${esc(n.subject)})</option>`).join("");
+        }
+        const session = await getSession();
+        const pill = $id("studio-status-pill");
+        if (pill) {
+          pill.textContent = session?.user
+            ? "⚡ Live Scout Coach Ultra · 4K Flashcards & Quizzes"
+            : "Preview mode · Sign in for live AI generation";
+          pill.style.background = session?.user ? "var(--sage-soft)" : "var(--accent-soft)";
+          pill.style.color = session?.user ? "var(--sage)" : "var(--accent)";
+        }
+        renderLibrary();
+      };
+
+      window.studioUpdateWordCount = () => {
+        const txt = ($id("studio-source-text")?.value || "").trim();
+        const w = txt ? txt.split(/\s+/).length : 0;
+        if ($id("studio-word-count")) $id("studio-word-count").textContent = `${w} word${w === 1 ? "" : "s"}`;
+      };
+
+      window.studioLoadFile = (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+          $id("studio-source-text").value = String(ev.target.result || "").slice(0, 50000);
+          if (!$id("studio-title").value.trim()) $id("studio-title").value = f.name.replace(/\.[^.]+$/, "");
+          window.studioUpdateWordCount();
+          if (typeof showToast === "function") showToast(`Loaded "${f.name}"`, "success");
+        };
+        r.readAsText(f);
+      };
+
+      window.studioImportNote = () => {
+        const id = $id("studio-note-import").value;
+        if (!id || typeof state === "undefined") return;
+        const n = state.notes.find(x => x.id === id);
+        if (!n) return;
+        $id("studio-title").value = n.title;
+        $id("studio-subject").value = n.subject;
+        $id("studio-source-text").value = n.body;
+        window.studioUpdateWordCount();
+      };
+
+      window.studioLoadSample = () => {
+        $id("studio-title").value = "Newton's Laws of Motion";
+        $id("studio-subject").value = "Physics";
+        $id("studio-source-text").value =
+`Newton's First Law (Law of Inertia) states that an object remains at rest or in uniform motion in a straight line unless acted upon by an unbalanced external force. Inertia depends directly on mass.
+
+Newton's Second Law states that net force equals mass multiplied by acceleration: F = m × a. One Newton is the force needed to accelerate a 1 kg mass at 1 m/s².
+
+Newton's Third Law states that for every action force there is an equal and opposite reaction force acting on two different bodies simultaneously, such as rocket propulsion and walking.
+
+Exam Strategy: Draw a clean free-body diagram first, resolve vectors into components, verify SI units (kg, m/s², N), and clearly state each law in both words and equation form.`;
+        window.studioUpdateWordCount();
+      };
+
+      // Complete fallback decks (never incomplete!)
+      function buildLocalDemo(mode, title, subject, text) {
+        const sents = text.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.length > 18);
+        const pick = (i, fb) => sents[i % Math.max(1, sents.length)] || fb;
+        const clean = title || "Study Chapter";
+
+        if (mode === "flashcards") {
+          const tags = ["Core Concept", "Definition", "Formula", "Application", "Exam Tip", "Deep Recall"];
+          return {
+            title: `${clean} — 12 4K Flashcards`,
+            cards: Array.from({ length: 12 }, (_, i) => ({
+              tag: tags[i % tags.length],
+              front: `Card ${i + 1}: Explain this core concept from ${clean} (${subject})?`,
+              back: `${pick(i, "Focus on the core rule, understand why it happens, and apply it cleanly in exam answers.")}`,
+              hint: `Think about key idea #${(i % 4) + 1} from ${clean}`,
+              image_prompt: `Realistic educational studio photograph representing ${subject} ${clean} scientific concept ${i + 1}, dramatic golden lighting`
+            }))
+          };
+        }
+        return {
+          title: `${clean} — 15-Question Quiz`,
+          questions: Array.from({ length: 15 }, (_, i) => ({
+            q: `[Q${i + 1} · ${subject}] Which statement accurately reflects ${clean}?`,
+            opts: [
+              pick(i, "The rule directly stated in your notes.").slice(0, 110),
+              "It only applies when no forces or facts exist.",
+              "It contradicts the entire chapter topic.",
+              "It is unrelated to the subject syllabus."
+            ],
+            correct: 0,
+            exp: `Complete explanation from your notes: ${pick(i, "Recall the exact definition and units.")}`
+          }))
+        };
+      }
+
+      window.studioGenerate = async (mode) => {
+        const title = ($id("studio-title").value || "").trim() || "Study Chapter";
+        const subject = ($id("studio-subject").value || "").trim() || "General";
+        const sourceText = ($id("studio-source-text").value || "").trim();
+        if (sourceText.length < 25) {
+          if (typeof showToast === "function") showToast("Paste at least 25 characters of notes (or click Load Sample Chapter)!", "warn");
+          return;
+        }
+        const stage = $id("studio-stage");
+        document.querySelectorAll("[data-studio-btn]").forEach(b => b.disabled = true);
+        stage.innerHTML = `
+          <div class="m-auto text-center space-y-3 py-16">
+            <div class="scout-typing flex justify-center gap-2"><span></span><span></span><span></span></div>
+            <h3 class="font-editorial text-2xl font-bold">Scout Coach Ultra is crafting your ${esc(mode)}... ✨</h3>
+            <p class="text-xs" style="color:var(--text-muted);">Ensuring every single card/question is 100% complete &amp; crisp!</p>
+          </div>`;
+        try {
+          let payload = null;
+          let live = false;
+          const session = await getSession();
+          if (session?.access_token) {
+            try {
+              const res = await fetch(ULTRA_FUNCTION_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session.access_token}` },
+                body: JSON.stringify({ mode, title, subject, source_text: sourceText })
+              });
+              const out = await res.json().catch(() => ({}));
+              if (res.ok && out?.ok && out.data) { payload = out.data; live = true; }
+            } catch {}
+          }
+          if (!payload) {
+            await new Promise(r => setTimeout(r, 320));
+            payload = buildLocalDemo(mode, title, subject, sourceText);
+            if (typeof showToast === "function") showToast("Ready! Sign in + deploy scout-studio for live AI generation.", "info");
+          } else if (typeof showToast === "function") {
+            showToast(`⚡ Complete ${mode} generated in Ultra Mode!`, "success");
+          }
+          const artifact = {
+            id: "ul_" + Date.now().toString(36),
+            mode,
+            title: payload.title || `${title} (${mode})`,
+            subject,
+            data: payload,
+            date: new Date().toLocaleDateString()
+          };
+          library.unshift(artifact);
+          saveUltraLibrary(library);
+          renderLibrary();
+          openArtifact(artifact);
+        } finally {
+          document.querySelectorAll("[data-studio-btn]").forEach(b => b.disabled = false);
+        }
+      };
+
+      function renderLibrary() {
+        const list = $id("studio-library-list");
+        if ($id("studio-lib-count")) $id("studio-lib-count").textContent = `${library.length} items`;
+        if (!list) return;
+        list.innerHTML = library.length
+          ? library.slice(0, 12).map((it, idx) => `
+              <button onclick="studioOpenLib(${idx})" class="studio-control w-full text-left p-2.5 rounded-xl border flex items-center justify-between gap-2 hover:opacity-85">
+                <span class="truncate font-semibold">${it.mode === "flashcards" ? "🗂️" : "📝"} ${esc(it.title)}</span>
+                <span class="text-[10px] shrink-0" style="color:var(--text-muted);">${esc(it.mode)}</span>
+              </button>`).join("")
+          : `<p class="italic text-[11px]" style="color:var(--text-muted);">No saved decks or quizzes yet.</p>`;
+      }
+      window.studioOpenLib = (i) => { if (library[i]) openArtifact(library[i]); };
+
+      function openArtifact(a) {
+        activeArtifact = a;
+        fcIndex = 0; fcFlipped = false; fcMastered = new Set();
+        qIndex = 0; qScore = 0; qAnswered = false;
+        if (a.mode === "flashcards") renderFlashcards();
+        else renderQuiz();
+      }
+
+      // ---- 4K DSLR PHOTO SLIDING + 3D FLIP FLASHCARDS ----
+      function renderFlashcards(animClass = "") {
+        const cards = activeArtifact.data.cards || [];
+        if (!cards.length) return;
+        const c = cards[fcIndex];
+        const pct = Math.round(((fcIndex + 1) / cards.length) * 100);
+        const imgUrl = getHDImageUrl(c.image_prompt || c.front, fcIndex + 101);
+        const stage = $id("studio-stage");
+        stage.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--accent);">⚡ 4K DSLR Flashcards · Complete Deck</div>
+              <h3 class="font-editorial text-xl font-bold">${esc(activeArtifact.title)}</h3>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-bold">
+              <span class="px-2.5 py-1 rounded-full" style="background:var(--sage-soft);color:var(--sage);">Mastered: ${fcMastered.size}/${cards.length}</span>
+              <span class="px-2.5 py-1 rounded-full" style="background:var(--accent-soft);color:var(--accent);">${fcIndex + 1} / ${cards.length}</span>
+            </div>
+          </div>
+          <div class="w-full h-2 rounded-full overflow-hidden mb-4" style="background:var(--surface-soft);">
+            <div class="h-full transition-all duration-300" style="width:${pct}%;background:linear-gradient(to right,var(--accent),var(--sage));"></div>
+          </div>
+          <div class="fc-viewport flex-1 flex items-center justify-center">
+            <div class="fc-stack-bg-2"></div>
+            <div class="fc-stack-bg-1"></div>
+            <div id="fc-active-card" class="fc-card ${fcFlipped ? "is-flipped" : ""} ${animClass}" onclick="studioFlipCard()">
+              <div class="fc-face">
+                <div class="fc-img-wrap">
+                  <img src="${imgUrl}" alt="${esc(c.tag)}" loading="eager" onload="this.classList.add('is-loaded')" onerror="this.style.display='none'" />
+                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-black/65 text-amber-200 backdrop-blur-sm">${esc(c.tag || "Concept")}</span>
+                  <span class="absolute top-3 right-3 px-2 py-0.5 rounded-full text-[9px] font-bold bg-black/60 text-white backdrop-blur-sm">HD · 4K Vibe</span>
+                </div>
+                <div class="flex-1 p-5 flex flex-col justify-center items-center text-center">
+                  <div class="font-editorial text-lg sm:text-xl font-bold leading-snug text-gray-900">${esc(c.front)}</div>
+                  ${c.hint ? `<div class="text-xs text-gray-500 mt-2 italic">💡 ${esc(c.hint)}</div>` : ""}
+                  <div class="text-[10px] text-gray-400 mt-auto pt-2">Tap or Space to flip · Swipe or arrows to slide</div>
+                </div>
+              </div>
+              <div class="fc-face fc-back">
+                <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 mb-4">Complete Answer</span>
+                <div class="text-base sm:text-lg leading-relaxed text-gray-800 max-w-lg">${esc(c.back)}</div>
+                <div class="text-[10px] text-gray-500 mt-auto pt-4">Tap to flip back</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 mt-auto">
+            <button onclick="studioSlideCard(-1)" class="studio-control px-4 py-2.5 rounded-xl border text-xs font-bold">← Previous</button>
+            <div class="flex items-center gap-2">
+              <button onclick="studioMarkCard(false)" class="px-3.5 py-2.5 rounded-xl border text-xs font-bold" style="border-color:var(--terracotta);color:var(--terracotta);">Still Learning</button>
+              <button onclick="studioMarkCard(true)" class="px-4 py-2.5 rounded-xl grad-btn text-xs font-bold">Got It ✓</button>
+            </div>
+            <button onclick="studioSlideCard(1)" class="studio-control px-4 py-2.5 rounded-xl border text-xs font-bold">Next →</button>
+          </div>`;
+
+        let sx = 0;
+        const cardEl = $id("fc-active-card");
+        cardEl?.addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, { passive: true });
+        cardEl?.addEventListener("touchend", e => {
+          const dx = e.changedTouches[0].clientX - sx;
+          if (Math.abs(dx) > 55) window.studioSlideCard(dx < 0 ? 1 : -1);
+        }, { passive: true });
+      }
+      window.studioFlipCard = () => { fcFlipped = !fcFlipped; $id("fc-active-card")?.classList.toggle("is-flipped", fcFlipped); };
+      window.studioSlideCard = (dir) => {
+        if (fcAnimating) return;
+        const cards = activeArtifact?.data?.cards || [];
+        if (!cards.length) return;
+        fcAnimating = true;
+        $id("fc-active-card")?.classList.add(dir > 0 ? "slide-out-left" : "slide-out-right");
+        setTimeout(() => {
+          fcIndex = (fcIndex + dir + cards.length) % cards.length;
+          fcFlipped = false;
+          renderFlashcards(dir > 0 ? "slide-in-right" : "slide-in-left");
+          fcAnimating = false;
+        }, 250);
+      };
+      window.studioMarkCard = (known) => {
+        if (known) fcMastered.add(fcIndex); else fcMastered.delete(fcIndex);
+        window.studioSlideCard(1);
+      };
+
+      // ---- COMPLETE QUIZ ----
+      function renderQuiz() {
+        const qs = activeArtifact.data.questions || [];
+        const stage = $id("studio-stage");
+        if (qIndex >= qs.length) {
+          if (typeof awardEXP === "function" && typeof state !== "undefined" && state.user) awardEXP(35, "Scout Coach Ultra Quiz");
+          stage.innerHTML = `<div class="m-auto text-center space-y-4 py-12"><div class="text-5xl">🏆</div><h3 class="font-editorial text-3xl font-bold">Awesome Job! 🎉</h3><p class="text-xl font-bold">${qScore} / ${qs.length}</p><button onclick="studioRestartQuiz()" class="px-6 py-2.5 rounded-xl grad-btn text-sm font-bold">Retake Quiz</button></div>`;
+          return;
+        }
+        const q = qs[qIndex];
+        stage.innerHTML = `
+          <div class="space-y-5">
+            <div class="flex justify-between text-xs font-bold">
+              <span style="color:var(--accent);">Question ${qIndex + 1} / ${qs.length}</span>
+              <span style="color:var(--sage);">Score: ${qScore}</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:var(--surface-soft);"><div class="h-full" style="width:${Math.round(((qIndex+1)/qs.length)*100)}%;background:var(--accent);"></div></div>
+            <h3 class="font-editorial text-xl font-bold leading-snug">${esc(q.q)}</h3>
+            <div class="grid gap-2.5">${(q.opts || []).map((o, i) => `<button id="sq-o-${i}" onclick="studioAnsQuiz(${i})" class="studio-control text-left p-4 rounded-2xl border text-sm font-medium transition hover:border-amber-600">${esc(o)}</button>`).join("")}</div>
+            <div id="sq-fb" class="hidden p-4 rounded-2xl text-xs sm:text-sm leading-relaxed"></div>
+            <div class="flex justify-end"><button id="sq-nx" onclick="studioNxQuiz()" class="hidden px-6 py-2.5 rounded-xl grad-btn text-xs font-bold">Next Question →</button></div>
+          </div>`;
+      }
+      window.studioAnsQuiz = (i) => {
+        if (qAnswered) return; qAnswered = true;
+        const q = activeArtifact.data.questions[qIndex];
+        const fb = $id("sq-fb"); fb.classList.remove("hidden");
+        if (i === q.correct) { qScore++; $id(`sq-o-${i}`).style.background = "var(--sage-soft)"; fb.style.background = "var(--sage-soft)"; fb.textContent = `🎉 Correct! ${q.exp}`; }
+        else { $id(`sq-o-${i}`).style.borderColor = "var(--terracotta)"; if ($id(`sq-o-${q.correct}`)) $id(`sq-o-${q.correct}`).style.borderColor = "var(--sage)"; fb.style.background = "rgba(184,100,74,0.16)"; fb.textContent = `Not quite! ${q.exp}`; }
+        $id("sq-nx").classList.remove("hidden");
+      };
+      window.studioNxQuiz = () => { qIndex++; qAnswered = false; renderQuiz(); };
+      window.studioRestartQuiz = () => { qIndex = 0; qScore = 0; qAnswered = false; renderQuiz(); };
+
+      document.addEventListener("keydown", (e) => {
+        if (activeArtifact?.mode !== "flashcards") return;
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+        if (e.key === "ArrowRight") window.studioSlideCard(1);
+        if (e.key === "ArrowLeft") window.studioSlideCard(-1);
+        if (e.key === " ") { e.preventDefault(); window.studioFlipCard(); }
+      });
+
+      renderLibrary();
+    })();
+  </script>
+
+
+  <!-- Mobile Bottom Navigation Bar (< 768px) -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <button type="button" data-mtab="today" onclick="mobileGoTab('today')" class="mobile-nav-btn is-active">
+      <span class="nav-ico">🏠</span><span>Today</span>
+    </button>
+    <button type="button" data-mtab="tasks" onclick="mobileGoTab('tasks')" class="mobile-nav-btn">
+      <span class="nav-ico">✅</span><span>Tasks</span>
+    </button>
+    <button type="button" data-mtab="studio" onclick="mobileGoTab('studio')" class="mobile-nav-btn">
+      <span class="nav-ico">⚡</span><span>Ultra</span>
+    </button>
+    <button type="button" data-mtab="scout" onclick="mobileGoTab('scout')" class="mobile-nav-btn">
+      <span class="nav-ico">💬</span><span>Scout</span>
+    </button>
+    <button type="button" data-mtab="more" onclick="openMoreSheet()" class="mobile-nav-btn">
+      <span class="nav-ico">☰</span><span>More</span>
+    </button>
+  </nav>
+
+  <!-- Mobile Slide-up More Sheet -->
+  <div id="mobile-more-sheet" class="more-sheet-backdrop" onclick="if(event.target===this) closeMoreSheet()" role="dialog" aria-label="More Workspace Tabs">
+    <div class="more-sheet-panel space-y-3">
+      <div class="w-10 h-1 rounded-full mx-auto" style="background:var(--border-strong);"></div>
+      <div class="flex items-center justify-between">
+        <h3 class="font-editorial text-lg font-bold">More Tools</h3>
+        <button type="button" onclick="closeMoreSheet()" class="px-3 py-1 rounded-lg text-xs font-bold" style="color:var(--text-muted);">Close ✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="mobileGoTab('timetable')" class="studio-control p-3 rounded-2xl border flex items-center gap-2.5 text-sm font-semibold text-left"><span>📅</span><span>Timetable</span></button>
+        <button type="button" onclick="mobileGoTab('exams')" class="studio-control p-3 rounded-2xl border flex items-center gap-2.5 text-sm font-semibold text-left"><span>📝</span><span>Exams</span></button>
+        <button type="button" onclick="mobileGoTab('grades')" class="studio-control p-3 rounded-2xl border flex items-center gap-2.5 text-sm font-semibold text-left"><span>📊</span><span>Grades</span></button>
+        <button type="button" onclick="mobileGoTab('notes')" class="studio-control p-3 rounded-2xl border flex items-center gap-2.5 text-sm font-semibold text-left"><span>📒</span><span>Notes</span></button>
+        <button type="button" onclick="mobileGoTab('timer')" class="studio-control p-3 rounded-2xl border flex items-center gap-2.5 text-sm font-semibold text-left"><span>⏱️</span><span>Focus Timer</span></button>
+        <button type="button" onclick="mobileGoTab('quiz')" class="studio-control p-3 rounded-2xl border flex items-center gap-2.5 text-sm font-semibold text-left"><span>🎯</span><span>Quiz & Hack</span></button>
+        <button type="button" onclick="mobileGoTab('city')" class="studio-control p-3 rounded-2xl border flex items-center gap-2.5 text-sm font-semibold text-left col-span-2"><span>🏙️</span><span>My 3D City</span></button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
